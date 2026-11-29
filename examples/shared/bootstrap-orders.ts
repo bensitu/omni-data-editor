@@ -9,6 +9,7 @@ import {
   createOrderEditor,
   OrderService,
   orderFields,
+  orderMessages,
   orderStatuses,
   responseOptions,
   type Order,
@@ -87,8 +88,16 @@ function connect() {
   editor.attach(host);
   editor.use(
     isInline
-      ? inline({ fields: orderFields, fieldId: 'quantity' })
-      : dialog({ fields: orderFields, title: 'Order details' }),
+      ? inline({
+          fields: orderFields,
+          fieldId: 'quantity',
+          messages: orderMessages,
+        })
+      : dialog({
+          fields: orderFields,
+          title: 'Order details',
+          messages: orderMessages,
+        }),
   );
   host.capabilities.selection!.subscribeSelection(updateControls);
   return { editor, host };
@@ -108,6 +117,17 @@ function updateControls() {
     `${orders.length} selected`;
 }
 function labelTable() {
+  for (const heading of element.querySelectorAll<HTMLElement>(
+    'thead .th-inner.sortable',
+  )) {
+    if (heading.querySelector('button')) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className =
+      'btn btn-link p-0 fw-semibold link-body-emphasis text-decoration-none';
+    button.textContent = heading.textContent;
+    heading.replaceChildren(button);
+  }
   for (const input of element.querySelectorAll<HTMLInputElement>(
     'input[type=checkbox]',
   )) {
@@ -142,24 +162,22 @@ if (remove)
   remove.onclick = async () => {
     const [order] = selected();
     if (!order) return;
-    const result = await connection.editor.remove(order);
-    if (result.status === 'conflict')
-      report('The order changed. Reload the orders before removing it.');
-    else if (result.status === 'failed') report(result.error.message);
+    await connection.editor.removeOrder(order);
     if (remove.disabled) create?.focus();
   };
 const reload = document.querySelector<HTMLButtonElement>('#reload')!;
 reload.onclick = async () => {
   reload.disabled = true;
   const checked = new Set(selected().map((order) => order.id));
-  await connection.editor.destroy();
+  const reconnect = connection.editor.hasUnconfirmedCreate();
+  if (reconnect) await connection.editor.destroy();
   table.bootstrapTable(
     'load',
     service
       .list()
       .map((order) => ({ ...order, selected: checked.has(order.id) })),
   );
-  connection = connect();
+  if (reconnect) connection = connect();
   updateControls();
   report('Orders reloaded from the order service.');
   reload.disabled = false;

@@ -106,7 +106,7 @@ assert(
   ),
 );
 for (const file of await sources('examples')) {
-  if (!file.endsWith('.ts')) continue;
+  if (!/\.tsx?$/.test(file)) continue;
   const source = await readFile(file, 'utf8');
   assert(
     !/from\s*['"][^'"]*packages\/[^'"]*\/src\//.test(source),

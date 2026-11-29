@@ -2,7 +2,13 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
+    "jsx": "react-jsx",
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["tests/**/*.ts", "examples/**/*.ts", "*config.ts"]
+  "include": [
+    "tests/**/*.ts",
+    "examples/**/*.ts",
+    "examples/**/*.tsx",
+    "*config.ts"
+  ]
 }

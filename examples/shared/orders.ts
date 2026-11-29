@@ -65,6 +65,12 @@ export const responseOptions = [
   { value: 'conflict', label: 'Simulate a concurrent change' },
   { value: 'unknown', label: 'Lose the response after saving' },
 ] as const;
+export const orderMessages = {
+  'entity-save-failed':
+    'Order {entityKey} could not be saved. Save again to retry the remaining changes.',
+  'save-unknown':
+    'The result is unknown. Close the form and reload the orders.',
+};
 export type SaveResponse = (typeof responseOptions)[number]['value'];
 
 const initialOrders: Order[] = [
@@ -236,20 +242,37 @@ export function createOrderEditor(
     batchPersistence: service.batchPersistence,
     reconciliation: service.reconciliation,
   });
-  editor.on('mutation:committed', ({ entity }) =>
-    report(`Saved ${entity.id} at revision ${entity.revision}.`),
-  );
+  let unconfirmedCreate: string | undefined;
+  editor.on('mutation:committed', ({ entity, operationId }) => {
+    if (operationId === unconfirmedCreate) unconfirmedCreate = undefined;
+    report(`Saved ${entity.id} at revision ${entity.revision}.`);
+  });
   editor.on('mutation:removed', ({ entityKey }) =>
     report(`Removed ${entityKey}.`),
   );
-  editor.on('mutation:uncertain', () =>
+  editor.on('mutation:uncertain', (record) => {
+    if (record.kind === 'create') unconfirmedCreate = record.operationId;
     report(
       'The save could not be confirmed. Reload the orders to see the current data.',
-    ),
-  );
+    );
+  });
   editor.on('mutation:failed', ({ error }) => report(error.message));
   editor.on('host:reflection-failed', () =>
     report('The change was saved. Reload the orders to refresh the table.'),
   );
-  return editor;
+  return Object.assign(editor, {
+    hasUnconfirmedCreate: () => unconfirmedCreate !== undefined,
+    async removeOrder(order: Order) {
+      const result = await editor.remove(order);
+      if (result.status === 'conflict')
+        report('The order changed. Reload the orders before removing it.');
+      else if (result.status === 'failed')
+        report(
+          result.error.code === 'remove-failed'
+            ? 'The order service declined to remove this order.'
+            : result.error.message,
+        );
+      return result;
+    },
+  });
 }

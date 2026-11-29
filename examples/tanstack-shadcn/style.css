@@ -1,0 +1,37 @@
+@import 'tailwindcss' source(none);
+@source './main.tsx';
+@source './ui';
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --color-background: #ffffff;
+  --color-foreground: #1b2534;
+  --color-primary: #173c61;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #e7eff6;
+  --color-secondary-foreground: #213d58;
+  --color-muted: #edf3f7;
+  --color-muted-foreground: #516174;
+  --color-accent: #e2ebf3;
+  --color-accent-foreground: #17344e;
+  --color-input: #798797;
+  --color-destructive: #a62826;
+  --color-ring: #306c9b;
+}
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  *,
+  ::before,
+  ::after {
+    border-color: #cbd5df;
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  input,
+  select {
+    @apply rounded-md border bg-white px-3 py-2 text-sm;
+  }
+}

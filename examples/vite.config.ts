@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 
 const pages = [
   'index.html',
@@ -11,11 +12,13 @@ const pages = [
   'tabulator-inline/index.html',
   'bootstrap-table-dialog/index.html',
   'bootstrap-table-inline/index.html',
+  'tanstack-shadcn/index.html',
   'async-select/index.html',
   'recovery/index.html',
 ];
 
 export default defineConfig({
+  plugins: [tailwindcss()],
   base: process.env.OMNIDATAEDITOR_EXAMPLES_BASE ?? '/',
   build: {
     outDir: '../dist/examples',
