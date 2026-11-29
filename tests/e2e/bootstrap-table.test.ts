@@ -24,6 +24,18 @@ test('saves selected orders across pages and preserves their references', async 
   await expect(
     page.getByRole('checkbox', { name: 'Select O-102' }),
   ).not.toBeChecked();
+  await page
+    .getByRole('searchbox', { name: 'Search' })
+    .pressSequentially('Harbor');
+  await expect(page.getByRole('cell', { name: 'North warehouse' })).toHaveCount(
+    0,
+  );
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ hasText: 'Harbor delivery' })
+      .getByRole('cell', { name: '5', exact: true }),
+  ).toBeVisible();
 });
 
 test('discards an inline draft on redraw and saves into the selected visible order', async ({

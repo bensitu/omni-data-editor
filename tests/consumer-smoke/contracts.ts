@@ -8,7 +8,21 @@ import type {
   StandardSchemaV1Like,
   BatchMutationOutcome,
 } from '@omnidataeditor/editor';
+import type { BootstrapTableOptions } from 'bootstrap-table';
+import { bootstrapTableHost } from '@omnidataeditor/host-bootstrap-table';
 type Employee = { id: number; name: string };
+export function connectEmployees(
+  table: JQuery<HTMLTableElement>,
+  editor: EditorRuntime<Employee>,
+  options: BootstrapTableOptions,
+) {
+  table.bootstrapTable({ ...options, uniqueId: 'id' });
+  return editor.attach(
+    bootstrapTableHost(table, {
+      identity: (employee: Employee) => employee.id,
+    }),
+  );
+}
 export function consume(
   editor: EditorRuntime<Employee>,
   options: EditorOptions<Employee>,

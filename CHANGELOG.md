@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add the Bootstrap Table host for client-side records, typed identity, selection, batch updates and optional inline field anchors. Include dialog and inline order editing examples.
+- Add a React order editor using TanStack Table and shadcn/ui with cross-page selection, canonical updates and selective retries.
 - Add a resettable persistence recovery example covering concurrent changes, unknown update and create results, partial batch recovery and selective retries, with Chromium, Firefox and WebKit regression scenarios.
 
 ### Security

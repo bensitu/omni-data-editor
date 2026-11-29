@@ -12,7 +12,9 @@ pnpm dev
 
 Open `http://127.0.0.1:5173/showcase/`. Use the URL printed by Vite if that port is occupied. The example index at `/` also links to the playground and the focused integrations.
 
-`pnpm build:examples` builds all nine example pages into `dist/examples/`. Serve that directory at the root of a static HTTP server. The generated files use public package exports and explicit theme CSS imports.
+`pnpm build:examples` builds the example pages into `dist/examples/`. Serve that directory at the root of a static HTTP server. The generated files use public package exports and explicit theme CSS imports.
+
+The [Bootstrap Table examples](./bootstrap-table.md) at `/bootstrap-table-dialog/` and `/bootstrap-table-inline/` support dialog edits and anchored quantity updates. The [TanStack Table and shadcn/ui example](./tanstack-shadcn.md) at `/tanstack-shadcn/` uses a React-owned order table. Use **Next save** to explore refusals, concurrent updates and lost responses. **Reload orders** reads the current service data. Reload the browser page to reset the dataset.
 
 The [recovery example](./recovery.md) at `/recovery/` separately demonstrates resettable conflicts, held responses, authoritative reconciliation and selective batch retries.
 
@@ -38,4 +40,4 @@ The form uses the shared renderer registry and the asynchronous selection extens
 
 DataTables owns search and filters. Application persistence owns the local entity map and returns immutable canonical members. The batch form shows only fields intended for shared updates. The table renders names, email addresses, badges and labels as DOM text so edited content cannot become markup.
 
-This example demonstrates local editing and successful atomic batch persistence. It does not simulate a production server, concurrent writers, network failures or partial batch rejection. See [persistence](./persistence), [conflicts](./conflicts) and [multiple entities](./multiple-entities) for those contracts. Links in the navigation open focused DataTables, Tabulator and asynchronous selection examples.
+The directory demonstrates local editing and successful atomic batch persistence. Its navigation links to the table integrations and the asynchronous selection example. See [persistence](./persistence), [conflicts](./conflicts) and [multiple entities](./multiple-entities) for the application contracts.

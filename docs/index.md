@@ -10,17 +10,19 @@ OmniDataEditor is a framework independent TypeScript editing engine. It manages 
 
 ## Editing and integrations
 
-| Topic                        | Guide                                             |
-| ---------------------------- | ------------------------------------------------- |
-| Validation and field issues  | [Validation](./guide/validation.md)               |
-| Saving and uncertain results | [Persistence](./guide/persistence.md)             |
-| Reproducible recovery flows  | [Recovery example](./guide/recovery.md)           |
-| Concurrent changes           | [Conflicts](./guide/conflicts.md)                 |
-| Batch operations             | [Multiple entities](./guide/multiple-entities.md) |
-| Anchored controls and focus  | [Inline editing](./guide/inline.md)               |
-| DataTables integration       | [DataTables](./guide/datatables.md)               |
-| Tabulator integration        | [Tabulator](./guide/tabulator.md)                 |
-| Cancellable option loading   | [Asynchronous selection](./guide/async-select.md) |
+| Topic                        | Guide                                                      |
+| ---------------------------- | ---------------------------------------------------------- |
+| Validation and field issues  | [Validation](./guide/validation.md)                        |
+| Saving and uncertain results | [Persistence](./guide/persistence.md)                      |
+| Reproducible recovery flows  | [Recovery example](./guide/recovery.md)                    |
+| Concurrent changes           | [Conflicts](./guide/conflicts.md)                          |
+| Batch operations             | [Multiple entities](./guide/multiple-entities.md)          |
+| Anchored controls and focus  | [Inline editing](./guide/inline.md)                        |
+| DataTables integration       | [DataTables](./guide/datatables.md)                        |
+| Tabulator integration        | [Tabulator](./guide/tabulator.md)                          |
+| Bootstrap Table adapter      | [Bootstrap Table](./guide/bootstrap-table.md)              |
+| React order editing          | [TanStack Table and shadcn/ui](./guide/tanstack-shadcn.md) |
+| Cancellable option loading   | [Asynchronous selection](./guide/async-select.md)          |
 
 ## Extensions
 
@@ -39,6 +41,7 @@ OmniDataEditor is a framework independent TypeScript editing engine. It manages 
 | presentation-inline              | Anchored editing with explicit focus boundaries                           |
 | host-datatables                  | DataTables capabilities with optional Select support                      |
 | host-tabulator                   | Tabulator capabilities and explicit index mapping                         |
+| host-bootstrap-table             | Bootstrap Table binding, selection, reflection and optional field anchors |
 | field-async-select               | Independent cancellable asynchronous selection renderer                   |
 | theme-default                    | Explicit CSS entry point and theme properties                             |
 

@@ -2,7 +2,7 @@
 
 ## Documentation and examples
 
-Start with the [documentation](docs/index.md). It links to the getting started guide, interactive playground and focused examples for standalone editing, DataTables, Tabulator, inline editing and asynchronous selection.
+Start with the [documentation](docs/index.md). It links to the getting started guide, interactive playground and examples for standalone editing, DataTables, Tabulator, Bootstrap Table, TanStack Table with shadcn/ui, inline editing and asynchronous selection.
 
 See [compatibility](docs/reference/compatibility.md) for runtime and host requirements and the [changelog](CHANGELOG.md) for notable changes. Public exports are the supported integration boundary; source deep imports are not supported.
 

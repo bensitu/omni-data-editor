@@ -1,6 +1,10 @@
 # TanStack Table and shadcn/ui
 
-The [order editor example](https://bensitu.github.io/omni-data-editor/examples/tanstack-shadcn/) integrates React 18, TanStack Table v9 and shadcn/ui with the native OmniDataEditor dialog. In a local checkout, run `pnpm build` and `pnpm dev`, then open `/tanstack-shadcn/`.
+The <a :href="withBase('/examples/tanstack-shadcn/')" target="_self">order editor example</a> integrates React 18, TanStack Table v9 and shadcn/ui with the native OmniDataEditor dialog. In a local checkout, run `pnpm build` and `pnpm dev`, then open `/tanstack-shadcn/`.
+
+<script setup>
+import { withBase } from 'vitepress'
+</script>
 
 ## Edit records across pages
 

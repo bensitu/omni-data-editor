@@ -13,6 +13,7 @@ import {
 } from '@omnidataeditor/dom';
 import { rowKey, sameData, type BootstrapTableRows } from './rows.js';
 
+/** The jQuery operations used on a single initialized table. */
 export interface BootstrapTableHandle {
   readonly length: number;
   readonly [index: number]: HTMLElement;
@@ -26,12 +27,17 @@ export interface BootstrapTableHostOptions<
   T extends object,
   R extends object = T,
 > {
+  /** The business key must match the table's uniqueId value and type. */
   readonly identity: EntityIdentity<T>;
+  /** Converts between independent business records and display rows. */
   readonly rows?: BootstrapTableRows<T, R>;
+  /** Require, disable or automatically detect checkbox or radio selection. */
   readonly selection?: boolean;
+  /** A window can unload records without deleting them from the data source. */
   readonly dataScope?: 'complete' | 'window';
   readonly onExternalEntity?: (entity: T) => void;
   readonly onExternalRemoval?: (key: EntityKey) => void;
+  /** Return the visible element reserved for editing this record and field. */
   readonly resolveFieldAnchor?: (
     entity: T,
     fieldId: string,
@@ -40,6 +46,7 @@ export interface BootstrapTableHostOptions<
 
 export interface BootstrapTableConnection<T> extends HostConnection<T> {
   readonly capabilities: PresentationCapabilities<T>;
+  /** Synchronize independent record snapshots after a change without a redraw. */
   refresh(): void;
 }
 
@@ -60,6 +67,7 @@ interface Entry<T, R> {
 }
 let nextConnection = 0;
 
+/** Connect a client-side Bootstrap Table without taking ownership of the widget. */
 export function bootstrapTableHost<T extends object, R extends object = T>(
   table: BootstrapTableHandle,
   options: BootstrapTableHostOptions<T, R>,

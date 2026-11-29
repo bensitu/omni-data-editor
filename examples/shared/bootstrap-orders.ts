@@ -16,6 +16,8 @@ import {
   type SaveResponse,
 } from './orders.js';
 
+// Bootstrap Table 1.28 uses the global jQuery constructor for searches.
+Object.assign(window, { jQuery: $ });
 const isInline = document.body.dataset.presentation === 'inline';
 const response = document.querySelector<HTMLSelectElement>('#response')!;
 const edit = document.querySelector<HTMLButtonElement>('#edit')!;

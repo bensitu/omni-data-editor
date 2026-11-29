@@ -35,8 +35,6 @@ export default defineConfig({
           'conflicts',
           'multiple-entities',
           'inline',
-          'datatables',
-          'tabulator',
           'async-select',
         ].map((name) => ({
           text: name
@@ -45,6 +43,18 @@ export default defineConfig({
             .join(' '),
           link: `/guide/${name}`,
         })),
+      },
+      {
+        text: 'Table integrations',
+        items: [
+          { text: 'DataTables', link: '/guide/datatables' },
+          { text: 'Tabulator', link: '/guide/tabulator' },
+          { text: 'Bootstrap Table', link: '/guide/bootstrap-table' },
+          {
+            text: 'TanStack Table and shadcn/ui',
+            link: '/guide/tanstack-shadcn',
+          },
+        ],
       },
       {
         text: 'Extensions',
