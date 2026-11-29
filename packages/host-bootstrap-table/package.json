@@ -1,0 +1,46 @@
+{
+  "name": "@omnidataeditor/host-bootstrap-table",
+  "version": "0.1.1",
+  "private": false,
+  "description": "Bootstrap Table integration for OmniDataEditor",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@omnidataeditor/core": "workspace:^",
+    "@omnidataeditor/dom": "workspace:^"
+  },
+  "peerDependencies": {
+    "bootstrap-table": "^1.28.0",
+    "jquery": "^3.7.1 || ^4.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bensitu/omni-data-editor.git",
+    "directory": "packages/host-bootstrap-table"
+  },
+  "homepage": "https://github.com/bensitu/omni-data-editor#readme",
+  "bugs": {
+    "url": "https://github.com/bensitu/omni-data-editor/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

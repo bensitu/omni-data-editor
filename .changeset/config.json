@@ -9,6 +9,7 @@
       "@omnidataeditor/presentation-dialog",
       "@omnidataeditor/theme-default",
       "@omnidataeditor/editor",
+      "@omnidataeditor/host-bootstrap-table",
       "@omnidataeditor/host-datatables",
       "@omnidataeditor/presentation-inline",
       "@omnidataeditor/host-tabulator",

@@ -40,6 +40,9 @@ importers:
       '@omnidataeditor/field-async-select':
         specifier: workspace:*
         version: link:packages/field-async-select
+      '@omnidataeditor/host-bootstrap-table':
+        specifier: workspace:*
+        version: link:packages/host-bootstrap-table
       '@omnidataeditor/host-datatables':
         specifier: workspace:*
         version: link:packages/host-datatables
@@ -201,6 +204,21 @@ importers:
       '@omnidataeditor/dom':
         specifier: workspace:^
         version: link:../dom
+
+  packages/host-bootstrap-table:
+    dependencies:
+      '@omnidataeditor/core':
+        specifier: workspace:^
+        version: link:../core
+      '@omnidataeditor/dom':
+        specifier: workspace:^
+        version: link:../dom
+      bootstrap-table:
+        specifier: ^1.28.0
+        version: 1.28.0(jquery@4.0.0)
+      jquery:
+        specifier: ^3.7.1 || ^4.0.0
+        version: 4.0.0
 
   packages/host-datatables:
     dependencies:

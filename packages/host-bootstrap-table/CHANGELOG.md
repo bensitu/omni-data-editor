@@ -1,0 +1,1 @@
+# @omnidataeditor/host-bootstrap-table

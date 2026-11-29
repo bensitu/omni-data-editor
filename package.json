@@ -76,6 +76,7 @@
     "@omnidataeditor/dom": "workspace:*",
     "@omnidataeditor/editor": "workspace:*",
     "@omnidataeditor/field-async-select": "workspace:*",
+    "@omnidataeditor/host-bootstrap-table": "workspace:*",
     "@omnidataeditor/host-datatables": "workspace:*",
     "@omnidataeditor/host-tabulator": "workspace:*",
     "@omnidataeditor/presentation-dialog": "workspace:*",

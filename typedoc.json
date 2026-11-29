@@ -6,6 +6,7 @@
     "packages/editor",
     "packages/presentation-dialog",
     "packages/presentation-inline",
+    "packages/host-bootstrap-table",
     "packages/host-datatables",
     "packages/host-tabulator",
     "packages/field-async-select"
