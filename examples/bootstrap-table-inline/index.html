@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bootstrap Table inline editing · OmniDataEditor</title>
+  </head>
+  <body data-presentation="inline">
+    <main class="container py-4 py-lg-5">
+      <nav aria-label="Examples" class="mb-4 d-flex gap-3">
+        <a href="../">All examples</a>
+        <a href="../bootstrap-table-dialog/">Dialog editing</a>
+      </nav>
+      <header class="mb-4">
+        <p class="text-body-secondary mb-1">Bootstrap Table · Inline editing</p>
+        <h1>Orders</h1>
+        <p>
+          Select a visible order to edit its quantity in the table. Press Escape
+          to discard a change.
+        </p>
+      </header>
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+        <button class="btn btn-primary" id="edit" disabled>
+          Edit quantity
+        </button>
+
+        <output id="selection" class="px-2" aria-live="polite"
+          >0 selected</output
+        >
+      </div>
+      <table id="orders" aria-label="Orders"></table>
+      <section class="border-top pt-3 mt-4" aria-labelledby="service-title">
+        <h2 id="service-title" class="h5">Order service</h2>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <label for="response">Next save</label>
+          <select id="response" class="form-select w-auto"></select>
+          <button class="btn btn-outline-secondary" id="reload">
+            Reload orders
+          </button>
+        </div>
+        <p id="status" role="status" class="mt-3">Orders loaded.</p>
+      </section>
+    </main>
+    <script type="module" src="../shared/bootstrap-orders.ts"></script>
+  </body>
+</html>

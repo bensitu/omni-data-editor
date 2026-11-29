@@ -9,6 +9,8 @@ const pages = [
   'datatables-inline/index.html',
   'tabulator-dialog/index.html',
   'tabulator-inline/index.html',
+  'bootstrap-table-dialog/index.html',
+  'bootstrap-table-inline/index.html',
   'async-select/index.html',
   'recovery/index.html',
 ];
