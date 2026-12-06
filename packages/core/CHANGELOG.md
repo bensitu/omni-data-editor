@@ -1,5 +1,9 @@
 # @omnidataeditor/core
 
+## 0.2.0
+
+This package follows the synchronized OmniDataEditor 0.2.0 release.
+
 ## 0.1.1
 
 ### Patch Changes

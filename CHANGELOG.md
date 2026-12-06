@@ -7,15 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Added
 
 - Add the Bootstrap Table host for client-side records, typed identity, selection, batch updates and optional inline field anchors. Include dialog and inline order editing examples.
 - Add a React order editor using TanStack Table and shadcn/ui with cross-page selection, canonical updates and selective retries.
 - Add a resettable persistence recovery example covering concurrent changes, unknown update and create results, partial batch recovery and selective retries, with Chromium, Firefox and WebKit regression scenarios.
 
+### Fixed
+
+- Keep Bootstrap Table cells bound to their original record during a redraw and notify selection subscribers when a checked record is removed.
+- Include the shadcn/ui license in the built React example.
+- Check for packages that need first-publication credentials before uploading any release archives.
+
 ### Security
 
 - Check production and development dependencies for high and critical advisories during verification and CI.
+- Update the development toolchain to patched versions of minimatch, cross-spawn and Terser.
 
 ## [0.1.1] - 2026-10-29
 
@@ -60,3 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cancellable asynchronous selection with keyboard interaction and accessible control relationships.
 - Interactive team directory, focused examples, usage guides and generated API documentation.
 - Public repository metadata, package changelogs and provenance publication settings for all nine packages.
+
+[Unreleased]: https://github.com/bensitu/omni-data-editor/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/bensitu/omni-data-editor/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/bensitu/omni-data-editor/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/bensitu/omni-data-editor/releases/tag/v0.1.0

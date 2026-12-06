@@ -1,5 +1,15 @@
 # @omnidataeditor/editor
 
+## 0.2.0
+
+### Dependency updates
+
+- Use `@omnidataeditor/core@0.2.0`.
+- Use `@omnidataeditor/dom@0.2.0`.
+- Use `@omnidataeditor/presentation-dialog@0.2.0`.
+- Use `@omnidataeditor/theme-default@0.2.0`.
+- Use `@omnidataeditor/presentation-inline@0.2.0`.
+
 ## 0.1.1
 
 ### Patch Changes
