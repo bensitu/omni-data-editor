@@ -93,8 +93,20 @@ it('preserves typed identities, selections and hidden rows during complete repla
   });
   const reflect = host.capabilities.reflection!;
   try {
-    grid.table.bootstrapTable('check', 0);
-    grid.table.bootstrapTable('hideRow', { index: 2 });
+    const originalCell = grid.element.querySelector('tbody tr td:last-child')!;
+    const resolvingDuringSort = vi.fn(
+      () => host.resolveEntity?.(originalCell)?.key,
+    );
+    grid.table.one('pre-body.bs.table', resolvingDuringSort);
+    grid.table.bootstrapTable('sortBy', { field: 'name', sortOrder: 'desc' });
+    expect(resolvingDuringSort.mock.results[0]?.value).toBe(1);
+    expect(host.resolveEntity?.(originalCell)).toBeNull();
+    grid.table.bootstrapTable('sortBy', { field: 'name', sortOrder: 'asc' });
+    grid.table.bootstrapTable('checkBy', { field: 'id', values: [1] });
+    const view = grid.table.bootstrapTable('getData') as Row[];
+    grid.table.bootstrapTable('hideRow', {
+      index: view.findIndex(({ id }) => id === '01'),
+    });
     const previous = grid.rows();
     const number = Object.freeze({ id: '1', name: 'From number' });
     await reflect.reflectMany!([
@@ -133,6 +145,28 @@ it('preserves typed identities, selections and hidden rows during complete repla
     expect(host.resolveEntity?.(1)?.entity.name).toBe('From text');
     expect(notify).not.toHaveBeenCalled();
   } finally {
+    host.detach();
+    grid.dispose();
+  }
+});
+
+it('notifies selection subscribers when the table removes a checked row', async () => {
+  const grid = orders([
+    { id: 1, name: 'One' },
+    { id: 2, name: 'Two' },
+  ]);
+  const host = bootstrapTableHost(grid.table, {
+    identity: (row: Row) => row.id,
+  });
+  const selection = host.capabilities.selection!;
+  const observed = vi.fn(() => selection.getSelected().map(({ key }) => key));
+  const unsubscribe = selection.subscribeSelection(observed);
+  try {
+    grid.table.bootstrapTable('check', 0);
+    await host.capabilities.reflection!.reflectRemove({ id: 1, name: 'One' });
+    expect(observed.mock.results.map(({ value }) => value)).toEqual([[1], []]);
+  } finally {
+    unsubscribe();
     host.detach();
     grid.dispose();
   }

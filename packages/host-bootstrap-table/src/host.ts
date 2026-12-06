@@ -112,6 +112,9 @@ export function bootstrapTableHost<T extends object, R extends object = T>(
   const namespace = `.omnidataeditor${++nextConnection}`;
   let entries = new Map<EntityKey, Entry<T, R>>();
   let rowKeys = new WeakMap<object, EntityKey>();
+  let renderedKeys = new WeakMap<HTMLTableRowElement, EntityKey>();
+  let selectionKeys = new Set<EntityKey>();
+  const selectionListeners = new Set<() => void>();
   let detached = false;
   let writing = false;
   let restoringVisibility = false;
@@ -125,7 +128,10 @@ export function bootstrapTableHost<T extends object, R extends object = T>(
     entries.clear();
     hidden.clear();
     deferredHidden.clear();
+    selectionListeners.clear();
+    selectionKeys.clear();
     rowKeys = new WeakMap();
+    renderedKeys = new WeakMap();
   };
   const ensure = () => {
     if (detached || table.data('bootstrap.table') !== instance) {
@@ -175,6 +181,43 @@ export function bootstrapTableHost<T extends object, R extends object = T>(
       includeHiddenRows: true,
     }) as R[];
   const viewRows = () => table.bootstrapTable('getData') as R[];
+  const bindRenderedRows = () => {
+    const rows = viewRows();
+    const keys = new WeakMap<HTMLTableRowElement, EntityKey>();
+    for (const tr of element.querySelectorAll<HTMLTableRowElement>(
+      ':scope > tbody > tr[data-index]',
+    )) {
+      const row = rows[Number(tr.dataset.index)];
+      if (row) {
+        const key = rowKey(row, uniqueId);
+        if (tr.dataset.uniqueid === String(key)) keys.set(tr, key);
+      }
+    }
+    renderedKeys = keys;
+  };
+  const ref = (key: EntityKey | undefined): HostEntityRef<T> | null => {
+    const entry = key === undefined ? undefined : entries.get(key);
+    return key !== undefined && entry ? { key, entity: entry.entity } : null;
+  };
+  const getSelected = () => {
+    ensure();
+    return (table.bootstrapTable('getSelections') as R[]).flatMap((row) => {
+      const selected = ref(rowKeys.get(row));
+      return selected ? [selected] : [];
+    });
+  };
+  const selectedKeys = () => new Set(getSelected().map(({ key }) => key));
+  const notifySelection = () => {
+    if (!selectionListeners.size || writing || restoringVisibility) return;
+    const next = selectedKeys();
+    if (
+      next.size === selectionKeys.size &&
+      [...next].every((key) => selectionKeys.has(key))
+    )
+      return;
+    selectionKeys = next;
+    for (const listener of [...selectionListeners]) listener();
+  };
   const duplicate = () =>
     editorError(
       'host',
@@ -244,14 +287,11 @@ export function bootstrapTableHost<T extends object, R extends object = T>(
       for (const key of previous.keys())
         if (!next.has(key) && expected.get(key) !== null)
           options.onExternalRemoval?.(key);
+    notifySelection();
   };
   const refresh = () => {
     ensure();
     if (!writing && !restoringVisibility) rebuild(true);
-  };
-  const ref = (key: EntityKey | undefined): HostEntityRef<T> | null => {
-    const entry = key === undefined ? undefined : entries.get(key);
-    return key !== undefined && entry ? { key, entity: entry.entity } : null;
   };
   const resolve = (target: unknown): HostEntityRef<T> | null => {
     ensure();
@@ -261,8 +301,7 @@ export function bootstrapTableHost<T extends object, R extends object = T>(
       const tr = target.closest<HTMLTableRowElement>('tbody > tr[data-index]');
       if (!tr || !element.contains(tr) || target.closest('table') !== element)
         return null;
-      const row = viewRows()[Number(tr.dataset.index)];
-      return row ? ref(rowKeys.get(row)) : null;
+      return ref(renderedKeys.get(tr));
     }
     if (!target || typeof target !== 'object') return null;
     return ref(rowKeys.get(target) ?? options.identity(target as T));
@@ -349,12 +388,33 @@ export function bootstrapTableHost<T extends object, R extends object = T>(
   };
 
   rebuild(false);
-  const onDraw = () => {
+  bindRenderedRows();
+  const onRowsRendered = () => {
     if (table.data('bootstrap.table') !== instance) detach();
-    else if (!writing && !restoringVisibility) rebuild(true);
+    else bindRenderedRows();
+  };
+  const onDraw = () => {
+    onRowsRendered();
+    if (!detached && !writing && !restoringVisibility) rebuild(true);
   };
   table.on(`post-body.bs.table${namespace}`, onDraw);
+  table.on(`virtual-scroll.bs.table${namespace}`, onRowsRendered);
   table.on(`refresh-options.bs.table${namespace}`, detach);
+  const hasSelection = selectionColumn && options.selection !== false;
+  if (hasSelection)
+    table.on(
+      [
+        'check',
+        'uncheck',
+        'check-all',
+        'uncheck-all',
+        'check-some',
+        'uncheck-some',
+      ]
+        .map((event) => `${event}.bs.table${namespace}`)
+        .join(' '),
+      notifySelection,
+    );
   const capabilities: PresentationCapabilities<T> = {
     binding: { resolve },
     reflection: {
@@ -402,33 +462,16 @@ export function bootstrapTableHost<T extends object, R extends object = T>(
           },
         }
       : {}),
-    ...(selectionColumn && options.selection !== false
+    ...(hasSelection
       ? {
           selection: {
-            getSelected() {
-              ensure();
-              return (table.bootstrapTable('getSelections') as R[]).flatMap(
-                (row) => {
-                  const selected = ref(rowKeys.get(row));
-                  return selected ? [selected] : [];
-                },
-              );
-            },
+            getSelected,
             subscribeSelection(listener: () => void) {
               ensure();
-              const events = [
-                'check',
-                'uncheck',
-                'check-all',
-                'uncheck-all',
-                'check-some',
-                'uncheck-some',
-              ]
-                .map((e) => `${e}.bs.table${namespace}`)
-                .join(' ');
-              table.on(events, listener);
+              if (!selectionListeners.size) selectionKeys = selectedKeys();
+              selectionListeners.add(listener);
               return () => {
-                table.off(events, listener);
+                selectionListeners.delete(listener);
               };
             },
           },

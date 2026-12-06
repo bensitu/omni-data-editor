@@ -51,7 +51,7 @@ editor.use(dialog({ fields, title: 'Order details' }));
 
 Bootstrap Table 1.28.0 reads the global `jQuery` constructor in its built-in search handler. When loading the plugin as a module with search enabled, expose the same jQuery instance on `window` before initializing the widget.
 
-For one row, call `editor.edit(order)`. For multiple rows, read `host.capabilities.selection?.getSelected()` and pass the entities to `editor.editMany(entities)`. A checkbox or radio column enables selection. Use `selection: true` to require it or `selection: false` to omit it. `maintainMetaData: true` keeps selection across the table's local pages. The example enables deletion only when one order is selected.
+For one row, call `editor.edit(order)`. For multiple rows, read `host.capabilities.selection?.getSelected()` and pass the entities to `editor.editMany(entities)`. A checkbox or radio column enables selection. Use `selection: true` to require it or `selection: false` to omit it. `maintainMetaData: true` keeps selection across the table's local pages. Use `subscribeSelection()` to update application controls when the set of selected record keys changes, including after row removal. The example enables deletion only when one order is selected.
 
 ## Identity and row data
 
