@@ -17,6 +17,13 @@ import {
 
 const registry = 'https://registry.npmjs.org';
 
+const requestRegistry = (path, method = 'GET') =>
+  globalThis.fetch(`${registry}${path}`, {
+    method,
+    headers: { 'Cache-Control': 'no-cache' },
+    signal: globalThis.AbortSignal.timeout(30000),
+  });
+
 export function resolvePublicationTarget(input, tag = 'auto') {
   const version = releaseVersion(input);
   if (tag === 'auto') {
@@ -31,19 +38,16 @@ export function resolvePublicationTarget(input, tag = 'auto') {
   return validateReleaseTag(version, tag);
 }
 
-export async function inspectPublishedArtifact(artifact, tag) {
+export async function inspectPublishedArtifact(
+  artifact,
+  tag,
+  { allowFirstPublication = false } = {},
+) {
   const name = encodeURIComponent(artifact.name);
-  const [versionResponse, tagsResponse] = await Promise.all(
-    [
-      `${registry}/${name}/${encodeURIComponent(artifact.version)}`,
-      `${registry}/-/package/${name}/dist-tags`,
-    ].map((url) =>
-      globalThis.fetch(url, {
-        headers: { 'Cache-Control': 'no-cache' },
-        signal: globalThis.AbortSignal.timeout(30000),
-      }),
-    ),
-  );
+  const [versionResponse, tagsResponse] = await Promise.all([
+    requestRegistry(`/${name}/${encodeURIComponent(artifact.version)}`),
+    requestRegistry(`/-/package/${name}/dist-tags`),
+  ]);
   if (!versionResponse.ok && versionResponse.status !== 404)
     throw new Error(
       `npm version lookup failed with HTTP ${versionResponse.status}.`,
@@ -63,7 +67,20 @@ export async function inspectPublishedArtifact(artifact, tag) {
     throw new Error(
       `Distribution tag ${tag} already points to a newer version of ${artifact.name}.`,
     );
-  if (versionResponse.status === 404) return null;
+  if (versionResponse.status === 404) {
+    if (!allowFirstPublication && !tagsResponse.ok) {
+      const packageResponse = await requestRegistry(`/${name}`, 'HEAD');
+      if (packageResponse.status === 404)
+        throw new Error(
+          `Use npm-token authentication for the first npm publication of ${artifact.name}.`,
+        );
+      if (!packageResponse.ok)
+        throw new Error(
+          `npm package lookup for ${artifact.name} failed with HTTP ${packageResponse.status}.`,
+        );
+    }
+    return null;
+  }
   const metadata = await versionResponse.json();
   return {
     name: metadata.name,
@@ -232,7 +249,10 @@ async function publishCli() {
       '--deny-self-hosted-runners',
     ]);
   await publishReleaseArtifacts(artifacts, {
-    inspect: (artifact) => inspectPublishedArtifact(artifact, tag),
+    inspect: (artifact) =>
+      inspectPublishedArtifact(artifact, tag, {
+        allowFirstPublication: Boolean(process.env.NODE_AUTH_TOKEN),
+      }),
     tag,
     setTag: async (artifact) => {
       run('npm', [

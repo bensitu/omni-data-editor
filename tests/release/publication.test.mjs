@@ -1,8 +1,44 @@
 import { expect, it, vi } from 'vitest';
 import {
+  inspectPublishedArtifact,
   publishReleaseArtifacts,
   resolvePublicationTarget,
 } from '../../scripts/publish-release-artifacts.mjs';
+
+it('checks first-publication credentials before publishing existing packages', async () => {
+  const version = '0.2.0';
+  const artifacts = [
+    { name: '@example/existing', version },
+    { name: '@example/new', version },
+  ];
+  const publish = vi.fn();
+  vi.stubGlobal('fetch', async (url) => {
+    if (!url.endsWith('/dist-tags'))
+      return new globalThis.Response(null, { status: 404 });
+    return url.includes('existing')
+      ? globalThis.Response.json({ latest: '0.1.1' })
+      : new globalThis.Response(null, { status: 401 });
+  });
+  try {
+    await expect(
+      publishReleaseArtifacts(artifacts, {
+        tag: 'latest',
+        inspect: (artifact) => inspectPublishedArtifact(artifact, 'latest'),
+        publish,
+      }),
+    ).rejects.toThrow(
+      'Use npm-token authentication for the first npm publication of @example/new.',
+    );
+    expect(publish).not.toHaveBeenCalled();
+    await expect(
+      inspectPublishedArtifact(artifacts[1], 'latest', {
+        allowFirstPublication: true,
+      }),
+    ).resolves.toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 it.each([
   ['v0.1.2', '0.1.2', 'latest'],

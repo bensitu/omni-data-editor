@@ -25,6 +25,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { dialog } from '@omnidataeditor/editor';
 import { Button } from './ui/button.js';
 import { Checkbox } from './ui/checkbox.js';
+import shadcnLicense from './ui/LICENSE.md?url&no-inline';
 import {
   Table,
   TableBody,
@@ -382,6 +383,11 @@ function Orders() {
           {status}
         </p>
       </section>
+      <footer className="mt-6 text-sm text-muted-foreground">
+        <a href={shadcnLicense} className="underline underline-offset-4">
+          shadcn/ui license
+        </a>
+      </footer>
     </main>
   );
 }

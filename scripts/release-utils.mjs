@@ -49,7 +49,7 @@ export function releaseNotes({ version: input, changelog }) {
   const body = section.replace(/^\[[^\]\n]+\]:[^\n]+$/gm, '').trim();
   if (!body)
     throw new Error(`Project changelog has no release notes for ${version}.`);
-  return `# v${version}\n\n${body}\n${references ? `\n${references}\n` : ''}`;
+  return `# v${version}\n\n${heading[2]}\n\n${body}\n${references ? `\n${references}\n` : ''}`;
 }
 
 export function validateReleaseTag(input, tag) {
