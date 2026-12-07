@@ -2,13 +2,13 @@ import { readdir, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { basename, resolve } from 'node:path';
 import { valid, validRange, prerelease } from 'semver';
-import spawn from 'cross-spawn';
+import { spawnSync } from 'cross-spawn';
 
 export const repository = 'bensitu/omni-data-editor';
 export const repositoryUrl = `git+https://github.com/${repository}.git`;
 
 export function capture(command, args) {
-  const result = spawn.sync(command, args, {
+  const result = spawnSync(command, args, {
     encoding: 'utf8',
     windowsHide: true,
   });
