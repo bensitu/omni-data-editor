@@ -1,6 +1,6 @@
-import spawn from 'cross-spawn';
+import { spawnSync } from 'cross-spawn';
 export function run(command, args, cwd = process.cwd(), options = {}) {
-  const result = spawn.sync(command, args, {
+  const result = spawnSync(command, args, {
     cwd,
     stdio: 'inherit',
     ...options,

@@ -33,7 +33,7 @@
     "package:pages": "node scripts/package-pages-site.mjs"
   },
   "devDependencies": {
-    "@changesets/cli": "3.0.3",
+    "@changesets/cli": "3.1.0",
     "@types/node": "^24",
     "@types/jquery": "4.0.1",
     "@types/tabulator-tables": "6.3.6",
@@ -45,7 +45,7 @@
     "typescript": "6.0.3",
     "tsdown": "0.23.8",
     "vitest": "5.1.2",
-    "vite": "8.3.8",
+    "vite": "8.4.0",
     "webpack": "5.113.0",
     "webpack-cli": "7.3.1",
     "next": "16.4.6",
@@ -82,7 +82,7 @@
     "@omnidataeditor/presentation-dialog": "workspace:*",
     "@omnidataeditor/presentation-inline": "workspace:*",
     "@omnidataeditor/theme-default": "workspace:*",
-    "cross-spawn": "7.1.2",
+    "cross-spawn": "8.0.0",
     "semver": "7.8.6"
   },
   "repository": {
