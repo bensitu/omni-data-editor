@@ -26,6 +26,8 @@ Alternatively, deliver the held response after cancelling and before reconciliat
 
 The diagnostics show actual requests, writes, reconciliation calls and public runtime events. Known-entity reconciliation refreshes the application's host map; create reconciliation also emits the runtime's canonical commit and invokes host creation reflection. An authoritative refresh is not an additional server write. See [persistence and reconciliation](./persistence.md).
 
+For a local service and a browser reload, see [HTTP and persistent recovery](./durable-recovery.md).
+
 ## Partial batches
 
 Choose **Start partial batch**, change Salary and Save. Ada succeeds, Grace receives a simulated refusal and Katherine commits with an unknown result. The retained batch snapshot shows all three outcomes; the uncertain form remains locked until dismissed with **Close**.

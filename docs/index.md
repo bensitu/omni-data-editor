@@ -10,19 +10,20 @@ OmniDataEditor is a framework independent TypeScript editing engine. It manages 
 
 ## Editing and integrations
 
-| Topic                        | Guide                                                      |
-| ---------------------------- | ---------------------------------------------------------- |
-| Validation and field issues  | [Validation](./guide/validation.md)                        |
-| Saving and uncertain results | [Persistence](./guide/persistence.md)                      |
-| Reproducible recovery flows  | [Recovery example](./guide/recovery.md)                    |
-| Concurrent changes           | [Conflicts](./guide/conflicts.md)                          |
-| Batch operations             | [Multiple entities](./guide/multiple-entities.md)          |
-| Anchored controls and focus  | [Inline editing](./guide/inline.md)                        |
-| DataTables integration       | [DataTables](./guide/datatables.md)                        |
-| Tabulator integration        | [Tabulator](./guide/tabulator.md)                          |
-| Bootstrap Table adapter      | [Bootstrap Table](./guide/bootstrap-table.md)              |
-| React order editing          | [TanStack Table and shadcn/ui](./guide/tanstack-shadcn.md) |
-| Cancellable option loading   | [Asynchronous selection](./guide/async-select.md)          |
+| Topic                        | Guide                                                       |
+| ---------------------------- | ----------------------------------------------------------- |
+| Validation and field issues  | [Validation](./guide/validation.md)                         |
+| Saving and uncertain results | [Persistence](./guide/persistence.md)                       |
+| Recovery after a reload      | [HTTP and persistent recovery](./guide/durable-recovery.md) |
+| Reproducible recovery flows  | [Recovery example](./guide/recovery.md)                     |
+| Concurrent changes           | [Conflicts](./guide/conflicts.md)                           |
+| Batch operations             | [Multiple entities](./guide/multiple-entities.md)           |
+| Anchored controls and focus  | [Inline editing](./guide/inline.md)                         |
+| DataTables integration       | [DataTables](./guide/datatables.md)                         |
+| Tabulator integration        | [Tabulator](./guide/tabulator.md)                           |
+| Bootstrap Table adapter      | [Bootstrap Table](./guide/bootstrap-table.md)               |
+| React order editing          | [TanStack Table and shadcn/ui](./guide/tanstack-shadcn.md)  |
+| Cancellable option loading   | [Asynchronous selection](./guide/async-select.md)           |
 
 ## Extensions
 
@@ -36,6 +37,8 @@ OmniDataEditor is a framework independent TypeScript editing engine. It manages 
 | -------------------------------- | ------------------------------------------------------------------------- |
 | editor                           | Common factories and type exports                                         |
 | core                             | Headless sessions, fields, changes, validation, persistence and conflicts |
+| persistence-http                 | Conditional requests, batches and mutation receipts                       |
+| recovery-indexeddb               | Transactional browser storage for outstanding writes                      |
 | dom                              | Native controls, renderer registry, forms, focus and viewport contracts   |
 | presentation-dialog              | Native modal dialog                                                       |
 | presentation-inline              | Anchored editing with explicit focus boundaries                           |

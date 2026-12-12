@@ -10,6 +10,8 @@ pnpm dev
 
 The development server includes the team directory at `/showcase/` and focused integration examples. See the [playground guide](docs/guide/playground.md) for details. User-facing guides and reference material are indexed in [docs/index.md](docs/index.md).
 
+For changes to the HTTP protocol or order service, build the public packages and run `pnpm --filter order-service test` with `TEST_DATABASE_URL` set to a disposable PostgreSQL database. The tests create and remove an isolated schema. Continuous integration runs these tests with PostgreSQL 18. See the [order service instructions](reference/server/README.md) to try the browser example locally.
+
 `pnpm verify` checks dependency security, formatting, lint, types, behavior, package distribution, consumer builds and documentation. `pnpm check:security` audits all workspace dependencies, including development and optional dependencies, and fails on high or critical advisories or registry errors. Use the relevant individual commands during development. `pnpm docs:api` generates the API reference, `pnpm docs:build` builds the documentation, and `pnpm package:pages` builds the combined documentation and examples site.
 
 CI runs source and package checks alongside browser integration tests. Browser tests use the official Playwright container, including its browser binaries and system dependencies. Update the container version and digest in `.github/workflows/checks.yml` when updating Playwright. Release drafts reuse these same checks before preparing archives.

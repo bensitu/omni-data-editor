@@ -1,5 +1,11 @@
 # @omnidataeditor/core
 
+## 0.3.0
+
+### Minor Changes
+
+- Compare server revisions, prevent stale host updates and restore outstanding writes with a transactional recovery store and receipt service.
+
 ## 0.2.0
 
 This package follows the synchronized OmniDataEditor 0.2.0 release.

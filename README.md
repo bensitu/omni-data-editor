@@ -39,6 +39,8 @@ editor.edit({ id: 1, name: 'Ada' });
 
 Applications supply persistence and server concurrency preconditions. Canonical success commits before host reflection. Unknown results after dispatch require reconciliation. Batch editing returns per entity outcomes and preserves successful canonical data during selective retries.
 
+Use [server revisions](docs/guide/conflicts.md) to keep late responses from replacing newer rows. For writes that must survive a page reload, combine [transactional recovery](docs/guide/durable-recovery.md) with the HTTP and IndexedDB packages. The [local order service](reference/server/README.md) demonstrates conditional updates, atomic batches and recovering a lost response against PostgreSQL.
+
 See the [package overview](docs/index.md#packages) to choose individual packages, and [Contributing](CONTRIBUTING.md) for local setup and verification commands.
 
 The [Bootstrap Table guide](docs/guide/bootstrap-table.md) covers the official adapter, dialog editing and inline quantities. The [TanStack Table and shadcn/ui guide](docs/guide/tanstack-shadcn.md) shows how to edit React-owned rows and retain selection across filters and pages. Both examples use the same in-memory order service.

@@ -1,5 +1,12 @@
 # @omnidataeditor/dom
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @omnidataeditor/core@0.3.0
+
 ## 0.2.0
 
 ### Dependency updates

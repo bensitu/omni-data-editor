@@ -2,6 +2,8 @@
 
 Try the [recovery example](./recovery.md) for resettable unknown-result and batch recovery scenarios.
 
+This guide describes `createEditor` and its in-memory uncertainty tracking. For protection across restarts, use [HTTP and persistent recovery](./durable-recovery.md). The asynchronous factory loads previous writes before opening sessions and requires a definitive mutation receipt to resolve them.
+
 Provide create, update and remove functions as needed. Updates receive the original entity, candidate and ordered field changes. Success must return canonical data, including server generated identifiers and normalized values. The runtime commits that data before reflecting it into a host.
 
 A reflection failure is reported in the committed outcome and `host:reflection-failed`. It does not undo server success. A second submit returns busy with the active operation identifier.

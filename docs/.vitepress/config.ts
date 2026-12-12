@@ -31,6 +31,7 @@ export default defineConfig({
           'standalone',
           'validation',
           'persistence',
+          'durable-recovery',
           'recovery',
           'conflicts',
           'multiple-entities',

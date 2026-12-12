@@ -5,6 +5,22 @@ Notable project changes are recorded in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-13
+
+### Added
+
+- Order concurrent changes with server revisions, including versioned removals. Receive events when revisions are stale, contradictory or incomparable.
+- Restore pending writes with `createReadyEditor`, an account-scoped recovery store and authoritative mutation receipts. Use `@omnidataeditor/recovery-indexeddb` for browser storage.
+- Connect conditional writes and atomic or independent batches with `@omnidataeditor/persistence-http`. The repository includes an OpenAPI contract, a PostgreSQL order service and a local browser example.
+
+### Changed
+
+- Reconciliation requests can include the client mutation identifier and batch mode. Existing `createEditor` integrations retain in-memory behavior. Version comparison and persistent recovery are opt-in.
+
+### Fixed
+
+- With version comparison enabled, late responses and asynchronous host operations preserve the newest known entity or deletion.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
@@ -68,6 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Interactive team directory, focused examples, usage guides and generated API documentation.
 - Public repository metadata, package changelogs and provenance publication settings for all nine packages.
 
+[0.3.0]: https://github.com/bensitu/omni-data-editor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/bensitu/omni-data-editor/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/bensitu/omni-data-editor/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/bensitu/omni-data-editor/releases/tag/v0.1.0

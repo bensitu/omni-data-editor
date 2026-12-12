@@ -8,6 +8,8 @@ Public packages use ESM exports. JavaScript entry points can be imported in serv
 
 The repository uses Node 24 and the pnpm version recorded in package.json for development. Source deep imports, CommonJS entry points and global script bundles are outside the public interface.
 
+The HTTP adapter uses Fetch, `Headers`, `AbortSignal.any` and `AbortSignal.timeout`. Persistent recovery uses `structuredClone`. The optional browser store needs IndexedDB read/write access. Importing these packages performs no network or storage operations. Existing synchronous factories continue to operate without the new adapters. See [persistent recovery](../guide/durable-recovery.md) for configuration and storage limits.
+
 ## Entity and host requirements
 
 Supply a stable identity when connecting existing entities to hosts. Mutable class models need explicit immutable accessors. Do not mutate supplied baselines or nested field values. Hosts that mutate data in place should keep independent immutable editing entities.

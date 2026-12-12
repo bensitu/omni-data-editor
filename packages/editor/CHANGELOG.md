@@ -1,5 +1,20 @@
 # @omnidataeditor/editor
 
+## 0.3.0
+
+### Minor Changes
+
+- Compare server revisions, prevent stale host updates and restore outstanding writes with a transactional recovery store and receipt service.
+
+### Patch Changes
+
+- Updated dependencies
+  - @omnidataeditor/core@0.3.0
+  - @omnidataeditor/dom@0.3.0
+  - @omnidataeditor/presentation-dialog@0.3.0
+  - @omnidataeditor/presentation-inline@0.3.0
+  - @omnidataeditor/theme-default@0.3.0
+
 ## 0.2.0
 
 ### Dependency updates
