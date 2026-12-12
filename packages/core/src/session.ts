@@ -30,7 +30,11 @@ import {
 import { configurationError, editorError } from './errors.js';
 import { validateCandidate, serverIssues } from './validation.js';
 
+import type { SkipReason, VersionHistory } from './versions.js';
+import type { Replacement } from './reflection.js';
+
 export interface SessionEnvironment<T> {
+  readonly history: VersionHistory<T> | undefined;
   readonly options: EditorOptions<T>;
   destroyed(): boolean;
   emit<K extends keyof EditorEventMap<T>>(
@@ -48,9 +52,11 @@ export interface SessionEnvironment<T> {
     previous: T | null,
     current: T,
     sessionId: string,
+    remove?: boolean,
+    reason?: SkipReason,
   ): Promise<ReflectionStatus>;
   reflectMany(
-    updates: readonly { key: EntityKey; previous: T; current: T }[],
+    updates: readonly Replacement<T>[],
     sessionId: string,
   ): Promise<readonly { key: EntityKey; reflection: ReflectionStatus }[]>;
 }
@@ -612,6 +618,10 @@ export class Session<T> implements EditSession<T> {
       this.activeOperationId = undefined;
       return { status: 'conflict', conflict: this.conflict };
     }
+    const { history } = this.env;
+    if (history && this.mode !== 'create')
+      for (const original of this.baselines)
+        history.check(this.env.options.identity!(original));
     const context: MutationContext = {
       signal: this.controller.signal,
       sessionId: this.id,
@@ -749,8 +759,13 @@ export class Session<T> implements EditSession<T> {
     }
     this.activeOperationId = undefined;
     if (outcome.ok) {
-      this.baselines = [outcome.entity];
-      this.candidates = [outcome.entity];
+      const observed = history?.observe(
+        this.env.options.identity!(outcome.entity),
+        outcome.entity,
+      );
+      const latest = observed?.current ?? outcome.entity;
+      this.baselines = [latest];
+      this.candidates = [latest];
       this.overrides.clear();
       this.revision++;
       this.validation = { status: 'unvalidated' };
@@ -769,6 +784,8 @@ export class Session<T> implements EditSession<T> {
         this.mode === 'create' ? null : original,
         outcome.entity,
         this.id,
+        false,
+        observed?.reason,
       );
       return { status: 'committed', entity: outcome.entity, reflection };
     }
@@ -793,7 +810,11 @@ export class Session<T> implements EditSession<T> {
       outcome.remote !== undefined &&
       this.env.options.identity
     ) {
-      this.external(outcome.remote, this.env.options.identity(original));
+      const key = this.env.options.identity(original);
+      const remote = history
+        ? history.observe(key, outcome.remote).current
+        : outcome.remote;
+      if (remote !== undefined) this.external(remote, key);
       return this.conflict
         ? { status: 'conflict', conflict: this.conflict }
         : { status: 'superseded', operationId };
@@ -1021,7 +1042,7 @@ export class Session<T> implements EditSession<T> {
     this.batchResult = result;
     this.activeOperationId = undefined;
     const errors: ValidationReport['issues'][number][] = [];
-    const committed: { key: EntityKey; previous: T; current: T }[] = [];
+    const committed: Replacement<T>[] = [];
     const unresolved: UncertainMutationRecord[] = [];
     const conflicts: { key: EntityKey; remote: T }[] = [];
     let uncertain = false;
@@ -1032,13 +1053,18 @@ export class Session<T> implements EditSession<T> {
       const index = baselineIndices.get(item.key)!;
       if (item.outcome.ok) {
         const previous = this.baselines[index]!;
-        this.baselines[index] = item.outcome.entity;
-        this.candidates[index] = item.outcome.entity;
+        const observed = this.env.history?.observe(
+          identity(item.outcome.entity),
+          item.outcome.entity,
+        );
+        this.baselines[index] = observed?.current ?? item.outcome.entity;
+        this.candidates[index] = this.baselines[index]!;
         this.conflicts.delete(item.key);
         committed.push({
           key: item.key,
           previous,
           current: item.outcome.entity,
+          reason: observed?.reason,
         });
       } else {
         const outcome = item.outcome;
@@ -1050,9 +1076,13 @@ export class Session<T> implements EditSession<T> {
               params: { ...issue.params, entityKey: item.key },
             })),
           );
-        else if (outcome.kind === 'conflict' && outcome.remote !== undefined)
-          conflicts.push({ key: item.key, remote: outcome.remote });
-        else if (
+        else if (outcome.kind === 'conflict' && outcome.remote !== undefined) {
+          const history = this.env.history;
+          const remote = history
+            ? history.observe(item.key, outcome.remote).current
+            : outcome.remote;
+          if (remote !== undefined) conflicts.push({ key: item.key, remote });
+        } else if (
           (outcome.kind === 'transport' || outcome.kind === 'unknown') &&
           outcome.certainty !== 'not-committed'
         ) {

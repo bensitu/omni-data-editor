@@ -4,7 +4,6 @@ import type {
   EditorEventMap,
   EntityKey,
   UncertainMutationRecord,
-  ReflectionStatus,
   HostConnection,
   Presentation,
   PresentationContext,
@@ -19,14 +18,8 @@ import { aborted, identifier, terminal } from './changes.js';
 import { configurationError, destroyedError, editorError } from './errors.js';
 import { safePath } from './fields.js';
 
-interface Reflection<T> {
-  reflectMany?(
-    updates: readonly { readonly previous: T; readonly current: T }[],
-  ): Promise<void>;
-  reflectCreate(entity: T): Promise<void>;
-  reflectUpdate(previous: T, current: T): Promise<void>;
-  reflectRemove(entity: T): Promise<void>;
-}
+import { VersionHistory } from './versions.js';
+import { hostReflection } from './reflection.js';
 
 /** Create a headless editing runtime with one active session and explicit persistence. */
 export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
@@ -118,32 +111,15 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
       )
         uncertainties.delete(key);
   };
-  const reflect = async (
-    previous: T | null,
-    current: T,
-    sessionId: string,
-    remove = false,
-  ): Promise<ReflectionStatus> => {
-    const reflection = (
-      host?.capabilities as { reflection?: Reflection<T> } | undefined
-    )?.reflection;
-    if (!reflection || destroyed) return { status: 'skipped' };
-    try {
-      if (remove) await reflection.reflectRemove(current);
-      else if (previous === null) await reflection.reflectCreate(current);
-      else await reflection.reflectUpdate(previous, current);
-      return { status: 'applied' };
-    } catch (cause) {
-      const error = editorError(
-        'host',
-        'reflection-failed',
-        'The saved data could not be displayed by the host.',
-        cause,
-      );
-      emit('host:reflection-failed', { sessionId, error });
-      return { status: 'failed', error };
-    }
-  };
+  const history = options.versioning
+    ? new VersionHistory(options, emit)
+    : undefined;
+  const { reflect, reflectMany } = hostReflection(
+    () => (destroyed ? undefined : host),
+    identity,
+    history,
+    (sessionId, error) => emit('host:reflection-failed', { sessionId, error }),
+  );
   const once = (dispose: Disposer): Disposer => {
     let promise: Promise<void> | undefined;
     const wrapped = () => {
@@ -285,6 +261,18 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
           'reconciliation-required',
           'An authoritative mutation result is required.',
         );
+      const observed =
+        result.kind === 'present'
+          ? history?.observe(identity(result.entity), result.entity)
+          : result.kind === 'absent' && record.entityKey !== undefined
+            ? history?.observe(record.entityKey, undefined, result.version)
+            : undefined;
+      if (observed?.reason === 'reconciliation-required')
+        throw editorError(
+          'reconciliation',
+          'reconciliation-required',
+          'The server version could not be confirmed.',
+        );
       clear(record);
       if (record.kind === 'create' && result.kind === 'present') {
         emit('mutation:committed', {
@@ -292,18 +280,28 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
           operationId: record.operationId,
           entity: result.entity,
         });
-        await reflect(null, result.entity, record.sessionId);
+        await reflect(
+          null,
+          result.entity,
+          record.sessionId,
+          false,
+          observed?.reason,
+        );
       }
       if (record.entityKey !== undefined) {
         const index = canonical.findIndex(
           (entity) => identity(entity) === record.entityKey,
         );
         if (index >= 0) {
+          if (observed?.current !== undefined) {
+            canonical[index] = observed.current;
+            continue;
+          }
           if (result.kind === 'absent' && removal) {
             canonical.splice(index, 1);
             continue;
           }
-          if (result.kind !== 'present')
+          if (result.kind !== 'present' || observed)
             throw editorError(
               'reconciliation',
               'entity-absent',
@@ -326,6 +324,8 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
         'operation-busy',
         'Only one active operation is allowed per editor.',
       );
+    if (history && mode !== 'create')
+      entities = entities.map((entity) => history.open(entity));
     if (mode === 'multi-edit' || (host && mode !== 'create'))
       entities.forEach(identity);
     if (host?.resolveEntity && mode !== 'create') {
@@ -351,54 +351,26 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
       emit,
       uncertain,
       confirmed: clear,
+      history,
       canonical(entity, record, previous) {
         if (destroyed || !uncertainties.has(uncertaintyKey(record))) return;
         clear(record);
+        const observed = history?.observe(identity(entity), entity);
         emit('mutation:committed', {
           sessionId: record.sessionId,
           operationId: record.operationId,
           entity,
         });
-        void reflect(previous, entity, record.sessionId);
+        void reflect(
+          previous,
+          entity,
+          record.sessionId,
+          false,
+          observed?.reason,
+        );
       },
       reflect,
-      async reflectMany(updates, sessionId) {
-        const reflection = (
-          host?.capabilities as { reflection?: Reflection<T> } | undefined
-        )?.reflection;
-        if (!updates.length) return [];
-        if (!reflection?.reflectMany || destroyed) {
-          const results = [];
-          for (const update of updates)
-            results.push({
-              key: update.key,
-              reflection: await reflect(
-                update.previous,
-                update.current,
-                sessionId,
-              ),
-            });
-          return results;
-        }
-        let status: ReflectionStatus;
-        try {
-          await reflection.reflectMany(updates);
-          status = { status: 'applied' };
-        } catch (cause) {
-          const error = editorError(
-            'host',
-            'reflection-failed',
-            'The saved data could not be displayed by the host.',
-            cause,
-          );
-          emit('host:reflection-failed', { sessionId, error });
-          status = { status: 'failed', error };
-        }
-        return updates.map((update) => ({
-          key: update.key,
-          reflection: status,
-        }));
-      },
+      reflectMany,
     });
     session = current;
     emit('session:opened', { sessionId: current.id, mode });
@@ -470,6 +442,12 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
       try {
         assertAlive();
         entityKey = identity(entity);
+        if (history) {
+          const current = history.open(entity);
+          const { getVersion, compare } = options.versioning!;
+          if (compare(getVersion(entity), getVersion(current)) !== 'equal')
+            return { status: 'conflict', entityKey };
+        }
       } catch (cause) {
         return {
           status: 'failed',
@@ -582,6 +560,7 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
             (outcome) => {
               if (!controller.signal.aborted || destroyed) return;
               if (outcome.ok) {
+                history?.observe(entityKey, undefined, outcome.version);
                 clear(record);
                 removeIdentities.delete(entityKey);
                 emit('mutation:removed', { sessionId, operationId, entityKey });
@@ -605,12 +584,23 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
           };
         }
         if (result.ok) {
+          const observed = history?.observe(
+            entityKey,
+            undefined,
+            result.version,
+          );
           removeIdentities.delete(entityKey);
           clear(record);
           emit('mutation:removed', { sessionId, operationId, entityKey });
           return {
             status: 'removed',
-            reflection: await reflect(null, entity, sessionId, true),
+            reflection: await reflect(
+              null,
+              entity,
+              sessionId,
+              true,
+              observed?.reason,
+            ),
           };
         }
         if (result.kind === 'conflict' || result.kind === 'forbidden')
@@ -714,12 +704,14 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
     notifyExternalEntity(entity) {
       assertAlive();
       const key = identity(entity);
+      if (history?.observe(key, entity).reason) return;
       for (const record of uncertainties.values())
         if (record.entityKey === key) clear(record);
       session?.external(entity, key);
     },
-    notifyExternalRemoval(key) {
+    notifyExternalRemoval(key, meta) {
       assertAlive();
+      if (history?.observe(key, undefined, meta?.version).reason) return;
       removeIdentities.delete(key);
       for (const record of uncertainties.values())
         if (record.entityKey === key) clear(record);

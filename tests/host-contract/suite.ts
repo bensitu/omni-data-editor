@@ -1,7 +1,17 @@
 import { expect, it } from 'vitest';
-import type { HostConnection } from '@omnidataeditor/core';
+import {
+  createEditor,
+  numericVersion,
+  textField,
+  type HostConnection,
+} from '@omnidataeditor/core';
 import type { PresentationCapabilities } from '@omnidataeditor/dom';
-export type Entity = { id: number; name: string; obsolete?: boolean };
+export type Entity = {
+  id: number;
+  name: string;
+  revision?: number;
+  obsolete?: boolean;
+};
 export interface HostHarness {
   readonly connection: HostConnection<Entity> & {
     readonly capabilities: PresentationCapabilities<Entity>;
@@ -16,6 +26,39 @@ export function hostContract(
   name: string,
   createHarness: (notify: (entity: Entity) => void) => Promise<HostHarness>,
 ): void {
+  it(`${name} keeps a newer external row when a save response arrives late`, async () => {
+    const editor = createEditor<Entity>({
+      fields: [textField<Entity>('name')],
+      identity: (entity) => entity.id,
+      versioning: numericVersion((entity) => entity.revision ?? 1),
+      persistence: {
+        async update({ candidate }) {
+          await harness.refresh({ id: 1, name: 'Newer', revision: 3 });
+          return { ok: true, entity: { ...candidate, revision: 2 } };
+        },
+      },
+    });
+    const harness = await createHarness((entity) =>
+      editor.notifyExternalEntity(entity),
+    );
+    try {
+      editor.attach(harness.connection);
+      const session = editor.edit(harness.data(1)!);
+      session.set('name', 'Mine');
+      expect(await session.submit()).toMatchObject({
+        status: 'committed',
+        entity: { revision: 2 },
+        reflection: { status: 'skipped', reason: 'stale-version' },
+      });
+      expect(harness.data(1)).toMatchObject({ name: 'Newer', revision: 3 });
+      expect(session.snapshot().draft).toMatchObject({
+        candidate: { revision: 3 },
+      });
+    } finally {
+      await editor.destroy();
+      await harness.dispose();
+    }
+  });
   it(`${name} binds stable identity, reflects full canonical data and releases subscriptions`, async () => {
     const notified: Entity[] = [],
       harness = await createHarness((entity) => notified.push(entity));

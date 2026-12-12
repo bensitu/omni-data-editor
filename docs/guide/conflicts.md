@@ -11,3 +11,26 @@ Use server revision or ETag preconditions to prevent lost writes. Client field c
 External refreshes with unchanged registered field values update the baseline and preserve local changes without creating a conflict. Automatic rebasing after a persistence conflict returns `superseded` when there is no remaining conflict; submit the refreshed draft again. Partial batch retries require server idempotency per `(clientMutationId, entityKey)`, without replaying definitive failed responses as successful writes.
 
 Native forms provide conflict actions even with the silent event policy. Set `renderConflicts: false` only when the application provides another resolution interface. Conflict messages are announced, and unrelated snapshot updates retain the existing action buttons. Unknown mutation results retain a locked form until dismissal; retry requires authoritative reconciliation.
+
+## Server versions
+
+Supply an identity and a version policy when push notifications, save responses or reloads can arrive out of order.
+
+```ts
+import { createEditor, numericVersion } from '@omnidataeditor/editor';
+
+const editor = createEditor<Order>({
+  fields,
+  identity: (order) => order.id,
+  versioning: numericVersion((order) => order.revision),
+  persistence,
+});
+editor.notifyExternalEntity(updatedOrder);
+editor.notifyExternalRemoval(orderId, { source: 'orders', version: 8 });
+```
+
+A server version orders canonical values for one business key. The draft revision continues to identify validation work. Numeric versions must be safe integers. For other version formats implement `getVersion` and `compare(incoming, current)` returning `older`, `equal`, `newer` or `incomparable`. Use `equals` to include properties outside the registered fields. Opaque HTTP validators alone do not establish order.
+
+A successful save still reports its committed entity even when the session already knows a newer version. The reflection can be skipped with `stale-version`, `duplicate-version` or `reconciliation-required`. External notifications describe changes already applied to the host. If a host write was still running, the editor reapplies the latest known data after it completes. A failed display update requires reloading the host, never resubmitting the write.
+
+Subscribe to `entity:stale-ignored`, `entity:version-mismatch` and `entity:reconciliation-required` for diagnostics. Conflicting equal versions and missing or incomparable versions require a fresh authoritative value. Supply a newer version to resume editing. Retain a continuous version sequence across deletion and recreation. Return a version on successful removal and authoritative absence. Version history lives for the editor lifetime. Scope the editor to the active account and dataset and destroy it before switching either.

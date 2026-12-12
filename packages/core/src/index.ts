@@ -1,3 +1,4 @@
+export { numericVersion } from './versions.js';
 export type * from './types.js';
 export { createEditor } from './editor.js';
 export { editorError, configurationError, destroyedError } from './errors.js';

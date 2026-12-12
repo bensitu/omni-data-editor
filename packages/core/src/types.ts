@@ -1,4 +1,22 @@
 export type EntityKey = string | number;
+export type EntityVersion = string | number;
+export type VersionOrder = 'older' | 'equal' | 'newer' | 'incomparable';
+
+/** Compare server versions of the same business identity. */
+export interface EntityVersionPolicy<
+  T,
+  V extends EntityVersion = EntityVersion,
+> {
+  getVersion(entity: T): V;
+  compare(incoming: V, current: V): VersionOrder;
+  equals?(incoming: T, current: T): boolean;
+}
+
+export interface VersionNotice {
+  readonly entityKey: EntityKey;
+  readonly currentVersion?: EntityVersion;
+  readonly incomingVersion?: EntityVersion;
+}
 export type EntityIdentity<T> = (entity: T) => EntityKey;
 export type FieldPath = readonly (string | number)[];
 export type RendererKey = string;
@@ -254,6 +272,9 @@ export type EditorCommand =
     };
 
 export interface EditorEventMap<T> {
+  'entity:stale-ignored': VersionNotice;
+  'entity:version-mismatch': VersionNotice;
+  'entity:reconciliation-required': VersionNotice;
   'mutation:removed': {
     sessionId: string;
     operationId: string;
@@ -289,7 +310,11 @@ export type EditorEventName<T> = keyof EditorEventMap<T>;
 
 export type ReflectionStatus =
   | { readonly status: 'applied' }
-  | { readonly status: 'skipped' }
+  | {
+      readonly status: 'skipped';
+      readonly reason?:
+        'stale-version' | 'duplicate-version' | 'reconciliation-required';
+    }
   | { readonly status: 'failed'; readonly error: EditorError };
 /** Submission result, including per entity batch results and independent host reflection. */
 export type SubmitOutcome<T> =
@@ -357,7 +382,7 @@ export type MutationOutcome<T> =
       readonly error?: unknown;
     };
 export type RemoveMutationOutcome =
-  | { readonly ok: true }
+  | { readonly ok: true; readonly version?: EntityVersion }
   | {
       readonly ok: false;
       readonly kind: 'conflict' | 'forbidden';
@@ -424,7 +449,11 @@ export type ReconciliationRequest =
     };
 export type ReconciliationResult<T> =
   | { readonly kind: 'present'; readonly entity: T }
-  | { readonly kind: 'absent'; readonly authoritative: true }
+  | {
+      readonly kind: 'absent';
+      readonly authoritative: true;
+      readonly version?: EntityVersion;
+    }
   | { readonly kind: 'unknown' };
 /** Resolve an uncertain dispatched mutation using authoritative application evidence. */
 export interface ReconciliationPort<T> {
@@ -439,8 +468,10 @@ export interface CreateSessionOptions<T> {
 }
 export interface ExternalChangeMeta {
   readonly source: string;
+  readonly version?: EntityVersion;
 }
 export interface EditorOptions<T> {
+  readonly versioning?: EntityVersionPolicy<T>;
   readonly validationConcurrency?: number;
   readonly identity?: EntityIdentity<T>;
   readonly fields: readonly FieldDefinition<T, unknown>[];
