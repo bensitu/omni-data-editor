@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: editor
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD:?Set ORDER_DB_PASSWORD}
+    volumes:
+      - orders:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U editor -d orders']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  orders:
+    build:
+      context: .
+      dockerfile: reference/server/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://editor:${ORDER_DB_PASSWORD:?Set ORDER_DB_PASSWORD}@postgres/orders
+      ORDER_ACCESS_TOKENS: ${ORDER_ACCESS_TOKENS:?Set ORDER_ACCESS_TOKENS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ['sh', '-c', 'node src/migrate.ts && exec node src/server.ts']
+    ports:
+      - '127.0.0.1:3000:3000'
+volumes:
+  orders:

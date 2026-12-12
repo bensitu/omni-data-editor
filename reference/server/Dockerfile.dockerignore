@@ -1,0 +1,11 @@
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!patches/
+!reference/
+reference/**
+!reference/server/
+!reference/server/package.json
+!reference/server/src/
+!reference/server/migrations/
