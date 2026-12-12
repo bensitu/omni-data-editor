@@ -235,6 +235,10 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
                 kind: 'by-key',
                 entityKey: record.entityKey,
                 operationId: record.operationId,
+                clientMutationId: record.clientMutationId,
+                atomic:
+                  record.kind === 'updateMany' &&
+                  options.batchPersistence?.atomicity === 'atomic',
               },
           { signal },
         ),

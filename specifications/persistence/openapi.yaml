@@ -1,0 +1,585 @@
+openapi: 3.1.0
+info:
+  title: Order persistence
+  version: 1.0.0
+security:
+  - bearer: []
+paths:
+  /api/orders:
+    get:
+      summary: List up to 100 orders in key order
+      parameters:
+        - name: after
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+      responses:
+        '200':
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                required:
+                  - items
+        '401':
+          description: Authentication required
+    post:
+      summary: Create an order
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Operation-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Values'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '409':
+          description: Closed operation or conflicting identifier
+        '422':
+          description: Invalid values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '503':
+          description: Outcome unknown
+  /api/orders/{id}:
+    get:
+      summary: Read a current order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Current'
+        '401':
+          description: Authentication required
+        '404':
+          description: Removed or unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Current'
+    patch:
+      summary: Change order fields
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Operation-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            example: '"7"'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                changes:
+                  $ref: '#/components/schemas/Changes'
+              required:
+                - changes
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '409':
+          description: Closed operation or conflicting identifier
+        '412':
+          description: Stale version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '422':
+          description: Invalid values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '428':
+          description: Missing version
+        '503':
+          description: Outcome unknown
+    delete:
+      summary: Remove an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{1,80}$
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Operation-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            example: '"7"'
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '409':
+          description: Closed operation or conflicting identifier
+        '412':
+          description: Stale version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '428':
+          description: Missing version
+        '503':
+          description: Outcome unknown
+  /api/orders/batch:
+    post:
+      summary: Update orders by key
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Operation-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                atomicity:
+                  enum:
+                    - atomic
+                    - non-atomic
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        pattern: ^[A-Za-z0-9_-]{1,80}$
+                      revision:
+                        type: integer
+                        minimum: 1
+                        maximum: 2147483647
+                      changes:
+                        $ref: '#/components/schemas/Changes'
+                    required:
+                      - id
+                      - revision
+                      - changes
+                  minItems: 1
+                  maxItems: 100
+              required:
+                - atomicity
+                - items
+      responses:
+        '200':
+          description: One outcome per requested key
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  atomicity:
+                    enum:
+                      - atomic
+                      - non-atomic
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                          pattern: ^[A-Za-z0-9_-]{1,80}$
+                        outcome:
+                          oneOf:
+                            - $ref: '#/components/schemas/Saved'
+                            - $ref: '#/components/schemas/Failure'
+                      required:
+                        - key
+                        - outcome
+                required:
+                  - atomicity
+                  - items
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '409':
+          description: Closed operation or conflicting identifier
+        '503':
+          description: Outcome unknown
+  /api/mutations/{id}:
+    get:
+      summary: Look up the submitted result and the current order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: key
+          in: query
+          required: false
+          schema:
+            type: string
+            description:
+              Order ID for updates or deletes. Use * for an atomic batch. Omit
+              for a create.
+      responses:
+        '200':
+          description: Receipt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          description: Authentication required
+  /api/mutations/{id}/close:
+    post:
+      summary:
+        Prevent further writes under this mutation ID and read the requested
+        receipt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: key
+          in: query
+          required: false
+          schema:
+            type: string
+            description:
+              Order ID for updates or deletes. Use * for an atomic batch. Omit
+              for a create.
+      responses:
+        '200':
+          description: Receipt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          description: Invalid input
+        '401':
+          description: Authentication required
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '409':
+          description: Closed operation or conflicting identifier
+        '503':
+          description: Outcome unknown
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Values:
+      type: object
+      properties:
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 200
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        status:
+          enum:
+            - draft
+            - approved
+            - on-hold
+      required:
+        - reference
+        - quantity
+        - status
+      additionalProperties: false
+    Changes:
+      type: object
+      properties:
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 200
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        status:
+          enum:
+            - draft
+            - approved
+            - on-hold
+      additionalProperties: false
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 200
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        status:
+          enum:
+            - draft
+            - approved
+            - on-hold
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      required:
+        - id
+        - reference
+        - quantity
+        - status
+        - revision
+    Saved:
+      type: object
+      properties:
+        ok:
+          const: true
+        entity:
+          $ref: '#/components/schemas/Order'
+      required:
+        - ok
+        - entity
+    Removed:
+      type: object
+      properties:
+        ok:
+          const: true
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      required:
+        - ok
+        - version
+    Failure:
+      type: object
+      properties:
+        ok:
+          const: false
+        kind:
+          enum:
+            - validation
+            - forbidden
+            - conflict
+        remote:
+          $ref: '#/components/schemas/Order'
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              fieldId:
+                type: string
+            required:
+              - code
+      required:
+        - ok
+        - kind
+    Current:
+      oneOf:
+        - type: object
+          properties:
+            kind:
+              const: present
+            entity:
+              $ref: '#/components/schemas/Order'
+          required:
+            - kind
+            - entity
+        - type: object
+          properties:
+            kind:
+              const: absent
+            authoritative:
+              const: true
+            version:
+              type: integer
+              minimum: 1
+              maximum: 2147483647
+          required:
+            - kind
+            - authoritative
+            - version
+        - type: object
+          properties:
+            kind:
+              const: unknown
+          required:
+            - kind
+    Receipt:
+      oneOf:
+        - type: object
+          properties:
+            status:
+              enum:
+                - unknown
+                - pending
+                - not-committed
+          required:
+            - status
+        - type: object
+          properties:
+            status:
+              const: committed
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                    pattern: ^[A-Za-z0-9_-]{1,80}$
+                  outcome:
+                    oneOf:
+                      - $ref: '#/components/schemas/Saved'
+                      - $ref: '#/components/schemas/Removed'
+                  current:
+                    $ref: '#/components/schemas/Current'
+                required:
+                  - key
+                  - outcome
+                  - current
+          required:
+            - status
+            - items

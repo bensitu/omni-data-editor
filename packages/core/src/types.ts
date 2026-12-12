@@ -423,6 +423,7 @@ export interface BatchMutationOutcome<T> {
   readonly items: readonly EntityBatchResult<T>[];
 }
 export interface BatchMutationPort<T> {
+  readonly atomicity?: BatchMutationOutcome<T>['atomicity'];
   updateMany?(
     request: { readonly changes: MultiChangeSet<T> },
     ctx: MutationContext,
@@ -437,11 +438,39 @@ export interface UncertainMutationRecord {
   readonly kind: 'create' | 'update' | 'remove' | 'updateMany';
   readonly reason: 'aborted-after-dispatch' | 'transport-unknown';
 }
+export interface ReceiptRequest {
+  readonly clientMutationId: string;
+  readonly entityKey?: EntityKey;
+  readonly atomic?: boolean;
+}
+export interface ReceiptItem<T> {
+  readonly key: EntityKey;
+  readonly outcome:
+    | { readonly ok: true; readonly entity: T }
+    | { readonly ok: true; readonly version: EntityVersion };
+  readonly current: ReconciliationResult<T>;
+}
+export type MutationReceipt<T> =
+  | { readonly status: 'committed'; readonly items: readonly ReceiptItem<T>[] }
+  | { readonly status: 'pending' | 'unknown' | 'not-committed' };
+export interface ReceiptPort<T> {
+  lookup(
+    request: ReceiptRequest,
+    context: { readonly signal: AbortSignal },
+  ): Promise<MutationReceipt<T>>;
+  close?(
+    request: ReceiptRequest,
+    context: { readonly signal: AbortSignal },
+  ): Promise<MutationReceipt<T>>;
+}
+
 export type ReconciliationRequest =
   | {
       readonly kind: 'by-key';
       readonly entityKey: EntityKey;
       readonly operationId?: string;
+      readonly clientMutationId?: string;
+      readonly atomic?: boolean;
     }
   | {
       readonly kind: 'by-client-mutation-id';

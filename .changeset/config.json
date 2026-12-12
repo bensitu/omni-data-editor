@@ -13,7 +13,8 @@
       "@omnidataeditor/host-datatables",
       "@omnidataeditor/presentation-inline",
       "@omnidataeditor/host-tabulator",
-      "@omnidataeditor/field-async-select"
+      "@omnidataeditor/field-async-select",
+      "@omnidataeditor/persistence-http"
     ]
   ],
   "linked": [],

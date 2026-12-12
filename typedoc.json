@@ -9,7 +9,8 @@
     "packages/host-bootstrap-table",
     "packages/host-datatables",
     "packages/host-tabulator",
-    "packages/field-async-select"
+    "packages/field-async-select",
+    "packages/persistence-http"
   ],
   "entryPointStrategy": "packages",
   "out": "docs/public/api",

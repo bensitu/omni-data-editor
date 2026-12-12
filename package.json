@@ -83,7 +83,8 @@
     "@omnidataeditor/presentation-inline": "workspace:*",
     "@omnidataeditor/theme-default": "workspace:*",
     "cross-spawn": "8.0.0",
-    "semver": "7.8.6"
+    "semver": "7.8.6",
+    "@omnidataeditor/persistence-http": "workspace:*"
   },
   "repository": {
     "type": "git",

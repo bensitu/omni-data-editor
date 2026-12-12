@@ -49,6 +49,9 @@ importers:
       '@omnidataeditor/host-tabulator':
         specifier: workspace:*
         version: link:packages/host-tabulator
+      '@omnidataeditor/persistence-http':
+        specifier: workspace:*
+        version: link:packages/persistence-http
       '@omnidataeditor/presentation-dialog':
         specifier: workspace:*
         version: link:packages/presentation-dialog
@@ -246,6 +249,12 @@ importers:
       tabulator-tables:
         specifier: ^6.7.0
         version: 6.7.1
+
+  packages/persistence-http:
+    dependencies:
+      '@omnidataeditor/core':
+        specifier: workspace:^
+        version: link:../core
 
   packages/presentation-dialog:
     dependencies:

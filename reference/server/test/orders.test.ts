@@ -2,6 +2,9 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
+import { createEditor, numberField } from '@omnidataeditor/core';
+import { createHttpPersistence } from '@omnidataeditor/persistence-http';
+import type { Order } from '../src/orders.ts';
 import { createService } from '../src/application.ts';
 import { migrate } from '../src/database.ts';
 
@@ -167,4 +170,50 @@ test('atomic failures roll back writes and independent successes can be replayed
   assert.deepEqual((await batch('atomic', success)).json(), complete.json());
   assert.equal((await read(a)).revision, 3);
   assert.equal((await read(b)).revision, 2);
+});
+test('an interrupted create can be reconciled by the HTTP client without resubmitting', async () => {
+  const url = await app.listen({ host: '127.0.0.1', port: 0 });
+  let writes = 0;
+  const identity = (order: Order) => order.id;
+  const http = createHttpPersistence<Order>({
+    identity,
+    baseUrl: url + '/api/orders',
+    getVersion: (order) => order.revision,
+    headers: () => auth(),
+    createBody: ({ reference, quantity, status }) => ({
+      reference,
+      quantity,
+      status,
+    }),
+    async fetch(input, options) {
+      const response = await fetch(input, options);
+      if (options?.method === 'POST') {
+        writes++;
+        await response.text();
+        throw new Error('Connection interrupted.');
+      }
+      return response;
+    },
+  });
+  const editor = createEditor<Order>({
+    identity,
+    fields: [numberField('quantity')],
+    ...http,
+  });
+  const created: Order[] = [];
+  editor.on('mutation:committed', (event) => created.push(event.entity));
+  const initial = { ...payload, status: 'draft' as const, id: '', revision: 0 };
+  assert.equal((await editor.create({ initial }).submit()).status, 'uncertain');
+  const session = editor.create({ initial });
+  await new Promise<void>((resolve, reject) => {
+    session.subscribe((snapshot) => {
+      if (snapshot.phase === 'editing') resolve();
+      if (snapshot.phase === 'cancelled')
+        reject(new Error('Could not resolve the create.'));
+    });
+  });
+  assert.equal(writes, 1);
+  assert.equal(created.length, 1);
+  assert.equal(created[0]!.reference, 'Test');
+  await editor.destroy();
 });
