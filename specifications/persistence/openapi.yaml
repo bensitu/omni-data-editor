@@ -5,6 +5,23 @@ info:
 security:
   - bearer: []
 paths:
+  /api/account:
+    get:
+      summary: Retrieve the authenticated account and order permissions
+      responses:
+        '200':
+          description: Current account
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tenant, actor, write]
+                properties:
+                  tenant: { type: string }
+                  actor: { type: string }
+                  write: { type: boolean }
+        '401':
+          description: Authentication required
   /api/orders:
     get:
       summary: List up to 100 orders in key order

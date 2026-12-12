@@ -117,6 +117,7 @@ export function createService(
     );
     return reply.code(503).send({ error: 'Operation could not be confirmed.' });
   });
+  app.get('/api/account', async (request) => user(request));
   app.get('/api/orders', async (request) => {
     const after = object(request.query).after ?? '';
     if (after !== '' && !validId(after)) fail(400, 'Invalid cursor.');

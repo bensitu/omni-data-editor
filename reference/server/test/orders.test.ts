@@ -2,7 +2,11 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { createEditor, numberField } from '@omnidataeditor/core';
+import { numberField } from '@omnidataeditor/core';
+import {
+  createMemoryRecoveryStore,
+  createReadyEditor,
+} from '@omnidataeditor/core/recovery';
 import { createHttpPersistence } from '@omnidataeditor/persistence-http';
 import type { Order } from '../src/orders.ts';
 import { createService } from '../src/application.ts';
@@ -195,25 +199,33 @@ test('an interrupted create can be reconciled by the HTTP client without resubmi
       return response;
     },
   });
-  const editor = createEditor<Order>({
+  const options = {
     identity,
-    fields: [numberField('quantity')],
+    fields: [numberField<Order>('quantity')],
     ...http,
-  });
-  const created: Order[] = [];
-  editor.on('mutation:committed', (event) => created.push(event.entity));
+    recovery: {
+      store: createMemoryRecoveryStore(),
+      receipts: http.receipts,
+      scope: {
+        application: 'shop',
+        environment: 'test',
+        tenant: 'shop',
+        user: 'editor',
+        resource: 'orders',
+      },
+    },
+  };
+  const editor = await createReadyEditor<Order>(options);
   const initial = { ...payload, status: 'draft' as const, id: '', revision: 0 };
   assert.equal((await editor.create({ initial }).submit()).status, 'uncertain');
-  const session = editor.create({ initial });
-  await new Promise<void>((resolve, reject) => {
-    session.subscribe((snapshot) => {
-      if (snapshot.phase === 'editing') resolve();
-      if (snapshot.phase === 'cancelled')
-        reject(new Error('Could not resolve the create.'));
-    });
-  });
+  await editor.destroy();
+  const resumed = await createReadyEditor<Order>(options);
+  const created: Order[] = [];
+  resumed.on('mutation:committed', (event) => created.push(event.entity));
+  await resumed.recovery.reconcileAll();
+  assert.deepEqual(resumed.recovery.list(), []);
   assert.equal(writes, 1);
   assert.equal(created.length, 1);
   assert.equal(created[0]!.reference, 'Test');
-  await editor.destroy();
+  await resumed.destroy();
 });

@@ -15,10 +15,16 @@ const pages = [
   'tanstack-shadcn/index.html',
   'async-select/index.html',
   'recovery/index.html',
+  'full-stack/index.html',
 ];
 
 export default defineConfig({
   plugins: [tailwindcss()],
+  server: {
+    proxy: process.env.OMNIDATAEDITOR_SERVICE_URL
+      ? { '/api/': process.env.OMNIDATAEDITOR_SERVICE_URL }
+      : {},
+  },
   base: process.env.OMNIDATAEDITOR_EXAMPLES_BASE ?? '/',
   build: {
     outDir: '../dist/examples',

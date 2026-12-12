@@ -8,4 +8,6 @@ reference/**
 !reference/server/
 !reference/server/package.json
 !reference/server/src/
+!reference/server/src/**
 !reference/server/migrations/
+!reference/server/migrations/**

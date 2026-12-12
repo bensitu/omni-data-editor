@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OmniDataEditor · Order recovery</title>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">OmniDataEditor / HTTP and IndexedDB</p>
+      <h1>Order recovery</h1>
+      <p>
+        Use synthetic orders and a local account. Reload the page after a lost
+        response and reconnect to check the original write.
+      </p>
+      <p id="setup">
+        Start the
+        <a
+          href="https://github.com/bensitu/omni-data-editor/tree/main/reference/server"
+          >local order service</a
+        >
+        and run the examples with its development proxy.
+      </p>
+      <form id="login" hidden>
+        <label
+          >Local access token
+          <input id="token" type="password" required autocomplete="off"
+        /></label>
+        <label
+          ><input id="atomic" type="checkbox" checked /> Atomic batches</label
+        >
+        <button>Connect</button>
+      </form>
+      <p id="status" role="status"></p>
+      <fieldset id="workspace" hidden>
+        <legend id="account"></legend>
+        <p id="counts"></p>
+        <button id="refresh">Refresh orders</button>
+        <button id="disconnect">Disconnect</button>
+        <h2>Pending writes</h2>
+        <div id="pending"></div>
+        <button id="check">Check all receipts</button>
+        <section id="controls">
+          <h2>New order</h2>
+          <form id="new">
+            <label
+              >Reference
+              <input id="reference" required maxlength="200" value="O-101"
+            /></label>
+            <label
+              >Quantity
+              <input
+                id="quantity"
+                type="number"
+                min="1"
+                max="2147483647"
+                value="1"
+                required
+            /></label>
+            <button id="create">Create order</button>
+          </form>
+          <p>
+            <label
+              ><input type="checkbox" id="interrupt" /> Discard the next
+              successful write response</label
+            >
+          </p>
+          <button id="approve">Approve selected orders</button>
+        </section>
+        <h2>Orders</h2>
+        <p>Showing up to 100 orders in identifier order.</p>
+        <div id="orders"></div>
+      </fieldset>
+    </main>
+    <script type="module" src="/full-stack/main.ts"></script>
+  </body>
+</html>

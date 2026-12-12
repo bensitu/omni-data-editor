@@ -17,6 +17,23 @@ The API listens at `http://127.0.0.1:3000`. `GET /health` checks database connec
 
 For an existing PostgreSQL database set `DATABASE_URL`, run `pnpm --filter order-service migrate`, then `pnpm --filter order-service start`. For integration tests set `TEST_DATABASE_URL` to a disposable database with schema creation privileges and run `pnpm --filter order-service test`. Each test run uses its own schema.
 
+## Browser example
+
+With the service listening on loopback, run the following commands from the repository root in a separate PowerShell session.
+
+```powershell
+pnpm build
+$env:OMNIDATAEDITOR_SERVICE_URL = 'http://127.0.0.1:3000'
+pnpm dev
+```
+
+Open the development server's `/full-stack/` page. Use the local token created above. The application reads `/api/account` and scopes IndexedDB by tenant and actor. Keep this proxy local and use synthetic data. Disconnect before switching accounts. The static build has no login form enabled.
+
+1. Create orders O-101 and O-102. Select both and approve them. Check that each revision advances once.
+2. Enable **Discard the next successful write response**, create O-103, then reload and reconnect. **Check all receipts** confirms the creation with zero additional order writes. A receipt contains the saved outcome and the current order, which can differ after subsequent edits.
+3. Repeat with a quantity update or deletion. Use **Close write** only to abandon outstanding work for the entire mutation. Refresh after another tab resolves an operation. The example displays the first 100 orders and counts requests and confirmations since page load.
+4. Open two tabs at the same revision. Save different quantities in succession. The stale conditional request fails and refreshes the list. Review the latest quantity before retrying.
+
 ## Deployment
 
 Use separate database roles for migration and application access in managed environments. Restrict the application role to reads and writes on these tables. Terminate TLS, limit requests by account and restrict origins at the ingress. Use short-lived authentication at that boundary and rotate service tokens via a secret manager. The example permissions allow reading every order in a tenant, writing only for accounts with write access, and reading receipts only for the originating actor. Adapt this model to your own row and field permissions. Never ship a service secret in a frontend bundle.
