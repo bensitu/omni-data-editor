@@ -47,7 +47,7 @@ jobs:
         run: pnpm build
       - name: Test order persistence
         env:
-          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres
         run: pnpm --filter order-service test
       - name: Build examples
         run: pnpm build:examples
