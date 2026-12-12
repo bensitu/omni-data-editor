@@ -14,7 +14,8 @@
       "@omnidataeditor/presentation-inline",
       "@omnidataeditor/host-tabulator",
       "@omnidataeditor/field-async-select",
-      "@omnidataeditor/persistence-http"
+      "@omnidataeditor/persistence-http",
+      "@omnidataeditor/recovery-indexeddb"
     ]
   ],
   "linked": [],

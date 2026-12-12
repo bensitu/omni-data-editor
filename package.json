@@ -84,7 +84,8 @@
     "@omnidataeditor/theme-default": "workspace:*",
     "cross-spawn": "8.0.0",
     "semver": "7.8.6",
-    "@omnidataeditor/persistence-http": "workspace:*"
+    "@omnidataeditor/persistence-http": "workspace:*",
+    "@omnidataeditor/recovery-indexeddb": "workspace:*"
   },
   "repository": {
     "type": "git",

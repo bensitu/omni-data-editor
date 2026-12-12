@@ -10,7 +10,8 @@
     "packages/host-datatables",
     "packages/host-tabulator",
     "packages/field-async-select",
-    "packages/persistence-http"
+    "packages/persistence-http",
+    "packages/recovery-indexeddb"
   ],
   "entryPointStrategy": "packages",
   "out": "docs/public/api",

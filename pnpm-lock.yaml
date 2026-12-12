@@ -58,6 +58,9 @@ importers:
       '@omnidataeditor/presentation-inline':
         specifier: workspace:*
         version: link:packages/presentation-inline
+      '@omnidataeditor/recovery-indexeddb':
+        specifier: workspace:*
+        version: link:packages/recovery-indexeddb
       '@omnidataeditor/theme-default':
         specifier: workspace:*
         version: link:packages/theme-default
@@ -273,6 +276,12 @@ importers:
       '@omnidataeditor/dom':
         specifier: workspace:^
         version: link:../dom
+
+  packages/recovery-indexeddb:
+    dependencies:
+      '@omnidataeditor/core':
+        specifier: workspace:^
+        version: link:../core
 
   packages/theme-default: {}
 
