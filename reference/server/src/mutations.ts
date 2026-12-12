@@ -145,15 +145,17 @@ export async function lookup(
     if (close)
       await db.query(
         `INSERT INTO order_mutations (tenant,actor,id,requests,closed)
-      VALUES ($1,$2,$3,'{}',true) ON CONFLICT (tenant,actor,id) DO UPDATE SET closed=true`,
-        scope,
+      VALUES ($1,$2,$3,'{}',true) ON CONFLICT (tenant,actor,id) DO UPDATE SET closed=true
+      WHERE order_mutations.requests ? $4`,
+        [...scope, target],
       );
     const entry = (
       await db.query<{ closed: boolean; items: Item[] | null }>(
         `
       SELECT m.closed,r.items FROM order_mutations m
       LEFT JOIN order_receipts r ON (m.tenant,m.actor,m.id)=(r.tenant,r.actor,r.mutation_id) AND r.target=$4
-      WHERE m.tenant=$1 AND m.actor=$2 AND m.id=$3`,
+      WHERE m.tenant=$1 AND m.actor=$2 AND m.id=$3
+        AND (m.requests='{}' OR m.requests ? $4)`,
         [...scope, target],
       )
     ).rows[0];

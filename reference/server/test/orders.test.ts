@@ -101,6 +101,12 @@ test('concurrent creates share a receipt, and conflicting changes require a fres
     [200, 412],
   );
   const receipt = '/api/mutations/' + mutation;
+  const mismatch = await app.inject({
+    url: receipt + '/close?key=' + id,
+    method: 'POST',
+    headers: auth(),
+  });
+  assert.equal(mismatch.json().status, 'unknown');
   const saved = (await app.inject({ url: receipt, headers: auth() })).json()
     .items[0];
   assert.equal(saved.outcome.entity.revision, 1);
@@ -122,6 +128,32 @@ test('concurrent creates share a receipt, and conflicting changes require a fres
     (await app.inject({ url, headers: auth() })).json().kind,
     'absent',
   );
+});
+
+test('the order and operation identity roll back when receipt storage fails', async () => {
+  const id = randomUUID();
+  const count = async () =>
+    (await pool.query('SELECT count(*)::int AS total FROM orders')).rows[0]
+      .total;
+  const before = await count();
+  await pool.query(
+    'ALTER TABLE order_receipts ADD CONSTRAINT reject_receipt CHECK (false) NOT VALID',
+  );
+  try {
+    assert.equal((await create(id)).statusCode, 503);
+    assert.equal(await count(), before);
+    assert.equal(
+      (await pool.query('SELECT 1 FROM order_mutations WHERE id=$1', [id]))
+        .rowCount,
+      0,
+    );
+  } finally {
+    await pool.query(
+      'ALTER TABLE order_receipts DROP CONSTRAINT reject_receipt',
+    );
+  }
+  assert.equal((await create(id)).statusCode, 201);
+  assert.equal(await count(), before + 1);
 });
 
 test('a closed mutation cannot execute after an interrupted request', async () => {

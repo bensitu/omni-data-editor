@@ -32,4 +32,6 @@ Use `GET /api/mutations/{id}` with the logical ID. Omit `key` for a create, set 
 
 Missing evidence returns `unknown`. A bound identifier without a successful receipt for the target returns `pending`. Both require further verification. To abandon remaining writes explicitly, an authorized client can `POST /api/mutations/{id}/close` with the same selector. This closes **all remaining targets** under the ID under the same database lock, including requests still in transit. Existing receipts remain readable. Only then can the server confirm `not-committed` for an outstanding target. A new submission after closure requires a fresh logical ID. Polling and page initialization never close a mutation automatically.
 
+If the supplied selector does not belong to an existing mutation, lookup and closure return `unknown` and leave that mutation unchanged. Use the same selector that identifies the original write.
+
 The transaction uses [one PostgreSQL client](https://node-postgres.com/features/transactions) throughout. Deployments with finite receipt retention must reject expired identifiers even after removing the payload. Absence of a database row, an inaccessible order and expiration are insufficient evidence of a failed write.
