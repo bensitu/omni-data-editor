@@ -81,7 +81,13 @@ for (const [name, item] of packages) {
     for (const match of source.matchAll(
       /(?:from\s*|import\s*\()\s*['"](@omnidataeditor\/[^'"]+)['"]/g,
     )) {
-      const dependency = match[1];
+      const [, packageName, ...path] = match[1].split('/');
+      const dependency = `@omnidataeditor/${packageName}`;
+      if (path.length)
+        assert(
+          packages.get(dependency)?.exports?.[`./${path.join('/')}`],
+          `Unsupported package entry: ${file}: ${match[1]}`,
+        );
       assert(
         packages.has(dependency),
         `Unsupported package entry: ${file}: ${dependency}`,

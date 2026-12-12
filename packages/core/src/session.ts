@@ -30,11 +30,14 @@ import {
 import { configurationError, editorError } from './errors.js';
 import { validateCandidate, serverIssues } from './validation.js';
 
+import type { MutationJournal } from './journal.js';
 import type { SkipReason, VersionHistory } from './versions.js';
 import type { Replacement } from './reflection.js';
 
 export interface SessionEnvironment<T> {
   readonly history: VersionHistory<T> | undefined;
+  readonly journal: MutationJournal<T> | undefined;
+  readonly finish: ((operationId: string) => Promise<void>) | undefined;
   readonly options: EditorOptions<T>;
   destroyed(): boolean;
   emit<K extends keyof EditorEventMap<T>>(
@@ -593,6 +596,7 @@ export class Session<T> implements EditSession<T> {
       }
       return { status: 'failed', error };
     } finally {
+      if (this.env.finish) await this.env.finish(operationId);
       if (this.activeOperationId === operationId) {
         this.activeOperationId = undefined;
         this.snapshotCache = undefined;
@@ -661,6 +665,22 @@ export class Session<T> implements EditSession<T> {
       this.pendingRecord = undefined;
       return { status: 'cancelled', beforeDispatch: true };
     }
+    if (this.env.journal) {
+      await this.env.journal.prepare(
+        [record],
+        this.mode === 'create' ? [] : [original],
+        [candidate],
+        context.signal,
+      );
+      if (context.signal.aborted)
+        return { status: 'cancelled', beforeDispatch: true };
+      if (record.entityKey !== undefined) history?.check(record.entityKey);
+      if (this.conflict) {
+        this.move('editing');
+        this.publish();
+        return { status: 'conflict', conflict: this.conflict };
+      }
+    }
     this.pendingRecord = record;
     this.env.emit('mutation:started', context);
     let dispatched: Promise<MutationOutcome<T>>;
@@ -693,6 +713,7 @@ export class Session<T> implements EditSession<T> {
     dispatched.then(
       (outcome) => {
         definitive = outcome;
+        if (this.env.journal) return;
         if (
           outcome.ok &&
           this.controller.signal.aborted &&
@@ -928,6 +949,22 @@ export class Session<T> implements EditSession<T> {
     const originalsByKey = new Map(
       entities.map((entity) => [entity.key, entity.original]),
     );
+    if (this.env.journal && records.length) {
+      await this.env.journal.prepare(
+        records,
+        entities.map((item) => item.original),
+        entities.map((item) => item.candidate),
+        context.signal,
+      );
+      if (context.signal.aborted)
+        return { status: 'cancelled', beforeDispatch: true };
+      for (const item of entities) this.env.history?.check(item.key);
+      if (this.conflict) {
+        this.move('editing');
+        this.publish();
+        return { status: 'conflict', conflict: this.conflict };
+      }
+    }
     this.batchRecords = records;
     let result: BatchMutationOutcome<T>;
     if (!entities.length) result = { atomicity: 'non-atomic', items: [] };
@@ -976,6 +1013,7 @@ export class Session<T> implements EditSession<T> {
       dispatched.then(
         (outcome) => {
           authoritative = outcome;
+          if (this.env.journal) return;
           if (!this.controller.signal.aborted || this.env.destroyed()) return;
           for (const item of outcome.items) {
             const record = recordsByKey.get(item.key)!;

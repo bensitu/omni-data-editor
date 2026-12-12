@@ -13,6 +13,7 @@ import type {
   RemoveMutationOutcome,
   ReconciliationResult,
 } from './types.js';
+import type { MutationJournal } from './journal.js';
 import { Session } from './session.js';
 import { aborted, identifier, terminal } from './changes.js';
 import { configurationError, destroyedError, editorError } from './errors.js';
@@ -23,6 +24,12 @@ import { hostReflection } from './reflection.js';
 
 /** Create a headless editing runtime with one active session and explicit persistence. */
 export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
+  return createRuntime(options);
+}
+export function createRuntime<T>(
+  options: EditorOptions<T>,
+  journal?: MutationJournal<T>,
+): EditorRuntime<T> {
   if (
     options.validationConcurrency !== undefined &&
     (!Number.isSafeInteger(options.validationConcurrency) ||
@@ -120,6 +127,69 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
     history,
     (sessionId, error) => emit('host:reflection-failed', { sessionId, error }),
   );
+  const finish = journal
+    ? (id: string) =>
+        journal.finish(
+          id,
+          [...uncertainties.values()].filter(
+            (record) => record.operationId === id,
+          ),
+        )
+    : undefined;
+  if (journal)
+    journal.resolve = async (operationId, keys, receipt) => {
+      assertAlive();
+      const matches = (record: UncertainMutationRecord) =>
+        record.operationId === operationId &&
+        (record.entityKey === undefined || keys.includes(record.entityKey));
+      const records = [...uncertainties.values()].filter(matches);
+      if (receipt.status === 'committed') {
+        for (const item of receipt.items) {
+          assertAlive();
+          const { key, current, outcome } = item;
+          const record = records.find(
+            (record) =>
+              record.entityKey === undefined || record.entityKey === key,
+          );
+          const sessionId = record?.sessionId ?? operationId;
+          const before = host?.resolveEntity?.(key)?.entity;
+          if (current.kind === 'present') {
+            const observed = history?.observe(key, current.entity);
+            if (observed?.reason === 'reconciliation-required')
+              throw editorError(
+                'reconciliation',
+                'version-mismatch',
+                'Verify the server version.',
+              );
+            if (!observed?.reason) session?.external(current.entity, key);
+            if (host && !observed?.reason)
+              await reflect(before ?? null, current.entity, sessionId);
+          } else if (current.kind === 'absent') {
+            const observed = history?.observe(key, undefined, current.version);
+            history?.check(key);
+            if (!observed?.reason) {
+              session?.external(undefined, key);
+              if (before !== undefined)
+                await reflect(null, before, sessionId, true);
+            }
+          }
+          if ('entity' in outcome)
+            emit('mutation:committed', {
+              sessionId,
+              operationId,
+              entity: outcome.entity,
+            });
+          else
+            emit('mutation:removed', {
+              sessionId,
+              operationId,
+              entityKey: key,
+            });
+        }
+      }
+      for (const record of records) clear(record);
+      for (const key of keys) removeIdentities.delete(key);
+    };
   const once = (dispose: Disposer): Disposer => {
     let promise: Promise<void> | undefined;
     const wrapped = () => {
@@ -209,13 +279,17 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
     }
   };
   const pendingFor = (entities: readonly T[], mode: string) =>
-    [...uncertainties.values()].filter(
-      (record) =>
-        (record.entityKey === undefined &&
-          (record.kind === 'create' ? mode === 'create' : mode !== 'create')) ||
-        (mode !== 'create' &&
-          entities.some((entity) => identity(entity) === record.entityKey)),
-    );
+    journal
+      ? []
+      : [...uncertainties.values()].filter(
+          (record) =>
+            (record.entityKey === undefined &&
+              (record.kind === 'create'
+                ? mode === 'create'
+                : mode !== 'create')) ||
+            (mode !== 'create' &&
+              entities.some((entity) => identity(entity) === record.entityKey)),
+        );
   const reconcile = async (
     records: readonly UncertainMutationRecord[],
     entities: readonly T[],
@@ -328,6 +402,7 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
         'operation-busy',
         'Only one active operation is allowed per editor.',
       );
+    journal?.guard(mode === 'create' ? [undefined] : entities.map(identity));
     if (history && mode !== 'create')
       entities = entities.map((entity) => history.open(entity));
     if (mode === 'multi-edit' || (host && mode !== 'create'))
@@ -355,6 +430,8 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
       emit,
       uncertain,
       confirmed: clear,
+      journal,
+      finish,
       history,
       canonical(entity, record, previous) {
         if (destroyed || !uncertainties.has(uncertaintyKey(record))) return;
@@ -446,6 +523,7 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
       try {
         assertAlive();
         entityKey = identity(entity);
+        journal?.guard([entityKey]);
         if (history) {
           const current = history.open(entity);
           const { getVersion, compare } = options.versioning!;
@@ -536,6 +614,14 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
           sessionId,
           clientMutationId,
         };
+        if (journal) {
+          const previous = history?.latest(entityKey);
+          await journal.prepare([record], [entity], [], controller.signal);
+          assertAlive();
+          history?.check(entityKey);
+          if (history && history.latest(entityKey) !== previous)
+            return { status: 'conflict', entityKey };
+        }
         removeRecords.set(operationId, record);
         emit('mutation:started', ctx);
         let result: RemoveMutationOutcome;
@@ -562,7 +648,7 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
           });
           request.then(
             (outcome) => {
-              if (!controller.signal.aborted || destroyed) return;
+              if (journal || !controller.signal.aborted || destroyed) return;
               if (outcome.ok) {
                 history?.observe(entityKey, undefined, outcome.version);
                 clear(record);
@@ -638,6 +724,7 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
           ),
         };
       } finally {
+        if (finish) await finish(operationId);
         removeRecords.delete(operationId);
         removing = undefined;
         controllers.delete(controller);
@@ -709,16 +796,18 @@ export function createEditor<T>(options: EditorOptions<T>): EditorRuntime<T> {
       assertAlive();
       const key = identity(entity);
       if (history?.observe(key, entity).reason) return;
-      for (const record of uncertainties.values())
-        if (record.entityKey === key) clear(record);
+      if (!journal)
+        for (const record of uncertainties.values())
+          if (record.entityKey === key) clear(record);
       session?.external(entity, key);
     },
     notifyExternalRemoval(key, meta) {
       assertAlive();
       if (history?.observe(key, undefined, meta?.version).reason) return;
       removeIdentities.delete(key);
-      for (const record of uncertainties.values())
-        if (record.entityKey === key) clear(record);
+      if (!journal)
+        for (const record of uncertainties.values())
+          if (record.entityKey === key) clear(record);
       session?.external(undefined, key);
     },
     destroy() {

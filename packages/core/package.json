@@ -6,6 +6,10 @@
   "type": "module",
   "license": "MIT",
   "exports": {
+    "./recovery": {
+      "types": "./dist/recovery.d.ts",
+      "import": "./dist/recovery.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
