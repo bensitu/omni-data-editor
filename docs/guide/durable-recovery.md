@@ -101,7 +101,7 @@ Implement `RecoveryStore.transact` with atomic read, synchronous transformation 
 
 By default, records contain operation metadata, keys and available base versions. They exclude entity contents, access tokens and exception details. Keys can themselves be sensitive. Use `recovery.codec` only when an application can define a field allowlist, encoding version, migration and retention policy. Encode a cloneable payload synchronously. `editor.recovery.readDraft(recordId)` returns the decoded value while the record exists. Read it before resolving the record if the user needs to review it. Revalidate any restored values in a new session.
 
-Handle quota errors, blocked upgrades and unreadable data explicitly. Avoid deleting a database to resolve an outstanding write. [Browser storage can be evicted](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria). Provide an account-level process to inspect server history even when local identifiers have been lost. Set the supported recovery interval within server receipt retention.
+Handle quota errors, blocked upgrades and unreadable data explicitly. A `recovery-storage-failed` result during submission indicates that preparation failed before dispatch. For `reconciliation-required`, reload the outstanding operations and check their receipts. Avoid deleting a database to resolve an outstanding write. [Browser storage can be evicted](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria). Provide an account-level process to inspect server history even when local identifiers have been lost. Set the supported recovery interval within server receipt retention.
 
 ## Service requirements
 

@@ -27,7 +27,7 @@ import {
   terminal,
   transition,
 } from './changes.js';
-import { configurationError, editorError } from './errors.js';
+import { configurationError, editorError, recoveryFailure } from './errors.js';
 import { validateCandidate, serverIssues } from './validation.js';
 
 import type { MutationJournal } from './journal.js';
@@ -578,12 +578,14 @@ export class Session<T> implements EditSession<T> {
         this.cancel('reconciliation-required');
       } else if (!terminal(this.phase) && this.phase !== 'editing')
         this.move('editing');
-      const error = editorError(
-        'mutation',
-        'submission-failed',
-        'The data could not be saved.',
-        cause,
-      );
+      const error =
+        recoveryFailure(cause) ??
+        editorError(
+          'mutation',
+          'submission-failed',
+          'The data could not be saved.',
+          cause,
+        );
       this.env.emit('mutation:failed', {
         sessionId: this.id,
         operationId,
@@ -623,9 +625,16 @@ export class Session<T> implements EditSession<T> {
       return { status: 'conflict', conflict: this.conflict };
     }
     const { history } = this.env;
-    if (history && this.mode !== 'create')
-      for (const original of this.baselines)
-        history.check(this.env.options.identity!(original));
+    if ((history || this.env.journal) && this.mode !== 'create') {
+      const key = this.env.options.identity!;
+      for (const [index, original] of this.baselines.entries()) {
+        if (key(original) !== key(this.candidates[index]!))
+          throw configurationError(
+            'Editing a versioned or recoverable entity requires a stable identity.',
+          );
+        history?.check(key(original));
+      }
+    }
     const context: MutationContext = {
       signal: this.controller.signal,
       sessionId: this.id,
@@ -701,7 +710,7 @@ export class Session<T> implements EditSession<T> {
       dispatched = Promise.reject(cause);
     }
     dispatched = dispatched.then((outcome) => {
-      if (!this.validMutation(outcome))
+      if (!this.validMutation(outcome, record.entityKey))
         throw editorError(
           'invariant',
           'invalid-mutation-result',
@@ -766,7 +775,8 @@ export class Session<T> implements EditSession<T> {
         !definitive.ok &&
         (!(definitive.kind === 'transport' || definitive.kind === 'unknown') ||
           definitive.certainty === 'not-committed')
-      )
+      ) {
+        this.env.confirmed(record);
         return {
           status: 'failed',
           error: editorError(
@@ -775,6 +785,7 @@ export class Session<T> implements EditSession<T> {
             'The mutation did not commit.',
           ),
         };
+      }
       this.env.uncertain(record);
       return { status: 'uncertain', record };
     }
@@ -791,8 +802,10 @@ export class Session<T> implements EditSession<T> {
       this.revision++;
       this.validation = { status: 'unvalidated' };
       this.issues = [];
-      this.conflict = undefined;
-      this.conflicts.clear();
+      if (!observed?.reason || observed.reason === 'duplicate-version') {
+        this.conflict = undefined;
+        this.conflicts.clear();
+      }
       this.move('committed');
       this.publish();
       this.listeners.clear();
@@ -876,13 +889,16 @@ export class Session<T> implements EditSession<T> {
     return { status: 'failed', error };
   }
 
-  private validMutation(result: MutationOutcome<T>): boolean {
+  private validMutation(result: MutationOutcome<T>, key?: EntityKey): boolean {
     if (result === null || typeof result !== 'object') return false;
     if (result.ok === true)
       return (
         Object.hasOwn(result, 'entity') &&
         result.entity !== undefined &&
-        result.entity !== null
+        result.entity !== null &&
+        (!(this.env.history || this.env.journal) ||
+          key === undefined ||
+          this.env.options.identity!(result.entity) === key)
       );
     if (result.ok !== false) return false;
     switch (result.kind) {
@@ -894,6 +910,12 @@ export class Session<T> implements EditSession<T> {
           )
         );
       case 'conflict':
+        return (
+          result.remote === undefined ||
+          !(this.env.history || this.env.journal) ||
+          key === undefined ||
+          this.env.options.identity!(result.remote) === key
+        );
       case 'forbidden':
         return true;
       case 'transport':
@@ -984,11 +1006,13 @@ export class Session<T> implements EditSession<T> {
         Array.isArray(outcome.items) &&
         outcome.items.length === entities.length &&
         Array.from(outcome.items).every(
-          (item) => item != null && this.validMutation(item.outcome),
+          (item) => item != null && this.validMutation(item.outcome, item.key),
         ) &&
         new Set(outcome.items.map((item) => item.key)).size ===
           entities.length &&
         outcome.items.every((item) => requestedKeys.has(item.key)) &&
+        (this.env.options.batchPersistence?.atomicity === undefined ||
+          outcome.atomicity === this.env.options.batchPersistence.atomicity) &&
         (outcome.atomicity === 'non-atomic' ||
           (outcome.atomicity === 'atomic' &&
             (outcome.items.every((item) => item.outcome.ok) ||
@@ -1039,7 +1063,8 @@ export class Session<T> implements EditSession<T> {
         result = await aborted(dispatched, this.controller.signal);
       } catch (error) {
         result = authoritative ?? {
-          atomicity: 'non-atomic',
+          atomicity:
+            this.env.options.batchPersistence?.atomicity ?? 'non-atomic',
           items: entities.map((entity) => ({
             key: entity.key,
             outcome: {
@@ -1097,7 +1122,8 @@ export class Session<T> implements EditSession<T> {
         );
         this.baselines[index] = observed?.current ?? item.outcome.entity;
         this.candidates[index] = this.baselines[index]!;
-        this.conflicts.delete(item.key);
+        if (!observed?.reason || observed.reason === 'duplicate-version')
+          this.conflicts.delete(item.key);
         committed.push({
           key: item.key,
           previous,

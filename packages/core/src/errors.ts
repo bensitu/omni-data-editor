@@ -23,6 +23,20 @@ export function configurationError(message: string): EditorError {
   return editorError('configuration', 'invalid-configuration', message);
 }
 
+export function recoveryFailure(cause: unknown): EditorError | undefined {
+  if (
+    cause instanceof Error &&
+    'category' in cause &&
+    cause.category === 'reconciliation' &&
+    'code' in cause &&
+    typeof cause.code === 'string' &&
+    'recoverable' in cause &&
+    typeof cause.recoverable === 'boolean'
+  )
+    return cause as EditorError;
+  return undefined;
+}
+
 export function destroyedError(): EditorError {
   return editorError(
     'destroyed',

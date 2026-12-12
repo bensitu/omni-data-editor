@@ -16,7 +16,12 @@ import type {
 import type { MutationJournal } from './journal.js';
 import { Session } from './session.js';
 import { aborted, identifier, terminal } from './changes.js';
-import { configurationError, destroyedError, editorError } from './errors.js';
+import {
+  configurationError,
+  destroyedError,
+  editorError,
+  recoveryFailure,
+} from './errors.js';
 import { safePath } from './fields.js';
 
 import { VersionHistory } from './versions.js';
@@ -153,14 +158,10 @@ export function createRuntime<T>(
           );
           const sessionId = record?.sessionId ?? operationId;
           const before = host?.resolveEntity?.(key)?.entity;
+          if (history && before !== undefined) history.observe(key, before);
           if (current.kind === 'present') {
             const observed = history?.observe(key, current.entity);
-            if (observed?.reason === 'reconciliation-required')
-              throw editorError(
-                'reconciliation',
-                'version-mismatch',
-                'Verify the server version.',
-              );
+            history?.check(key);
             if (!observed?.reason) session?.external(current.entity, key);
             if (host && !observed?.reason)
               await reflect(before ?? null, current.entity, sessionId);
@@ -403,8 +404,6 @@ export function createRuntime<T>(
         'Only one active operation is allowed per editor.',
       );
     journal?.guard(mode === 'create' ? [undefined] : entities.map(identity));
-    if (history && mode !== 'create')
-      entities = entities.map((entity) => history.open(entity));
     if (mode === 'multi-edit' || (host && mode !== 'create'))
       entities.forEach(identity);
     if (host?.resolveEntity && mode !== 'create') {
@@ -414,8 +413,11 @@ export function createRuntime<T>(
           throw configurationError(
             'Host and editor identity functions must return the same business key.',
           );
+        if (resolved && history) history.observe(resolved.key, resolved.entity);
       }
     }
+    if (history && mode !== 'create')
+      entities = entities.map((entity) => history.open(entity));
     checkCapabilities();
     const records = pendingFor(entities, mode);
     if (records.length && !options.reconciliation)
@@ -525,6 +527,8 @@ export function createRuntime<T>(
         entityKey = identity(entity);
         journal?.guard([entityKey]);
         if (history) {
+          const row = host?.resolveEntity?.(entityKey);
+          if (row) history.observe(entityKey, row.entity);
           const current = history.open(entity);
           const { getVersion, compare } = options.versioning!;
           if (compare(getVersion(entity), getVersion(current)) !== 'equal')
@@ -716,12 +720,14 @@ export function createRuntime<T>(
       } catch (cause) {
         return {
           status: 'failed',
-          error: editorError(
-            'reconciliation',
-            'reconciliation-required',
-            'Canonical data could not be resolved.',
-            cause,
-          ),
+          error:
+            recoveryFailure(cause) ??
+            editorError(
+              'reconciliation',
+              'reconciliation-required',
+              'Canonical data could not be resolved.',
+              cause,
+            ),
         };
       } finally {
         if (finish) await finish(operationId);

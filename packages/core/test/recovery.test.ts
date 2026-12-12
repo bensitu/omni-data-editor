@@ -47,7 +47,10 @@ it('retains the editable draft without dispatch when storage fails', async () =>
   const session = editor.edit(item);
   session.set('name', 'Edited');
   available = false;
-  expect(await session.submit()).toMatchObject({ status: 'failed' });
+  expect(await session.submit()).toMatchObject({
+    status: 'failed',
+    error: { code: 'recovery-storage-failed', recoverable: true },
+  });
   expect(update).not.toHaveBeenCalled();
   expect(session.snapshot().draft).toMatchObject({
     candidate: { name: 'Edited' },
@@ -61,9 +64,9 @@ it('retains the editable draft without dispatch when storage fails', async () =>
 it('protects a pending creation across restarts and reflects the current entity without resending', async () => {
   const store = createMemoryRecoveryStore();
   const recovery = { store, scope, receipts };
+  let prepared: unknown;
   const create = vi.fn(async () => {
-    const [saved] = await store.transact(scope, (values) => values);
-    expect(saved).toMatchObject({ kind: 'create', state: 'prepared' });
+    [prepared] = await store.transact(scope, (values) => values);
     throw new Error('Connection lost');
   });
   const editor = await createReadyEditor<Item>({
@@ -74,6 +77,7 @@ it('protects a pending creation across restarts and reflects the current entity 
   expect(await editor.create({ initial: item }).submit()).toMatchObject({
     status: 'uncertain',
   });
+  expect(prepared).toMatchObject({ kind: 'create', state: 'prepared' });
   expect(JSON.stringify(editor.recovery.list())).not.toContain(item.name);
   await editor.destroy();
   const current = { ...item, revision: 2, name: 'Revised' };
@@ -103,6 +107,63 @@ it('protects a pending creation across restarts and reflects the current entity 
   expect(next.recovery.list()).toEqual([]);
   expect(reflectCreate).toHaveBeenCalledWith(current);
   expect(create).toHaveBeenCalledOnce();
+});
+
+it('confirms an atomic batch together without overwriting a newer host row', async () => {
+  const store = createMemoryRecoveryStore();
+  const rows = [item, { ...item, id: 2 }];
+  const items = rows.map((row) => {
+    const entity = { ...row, revision: 2, name: 'Saved' };
+    return {
+      key: row.id,
+      outcome: { ok: true as const, entity },
+      current: { kind: 'present' as const, entity },
+    };
+  });
+  const lookup = vi
+    .fn<ReceiptPort<Item>['lookup']>()
+    .mockResolvedValueOnce({ status: 'committed', items: items.slice(0, 1) })
+    .mockResolvedValue({ status: 'committed', items });
+  const recovery = { store, scope, receipts: { lookup } };
+  const editor = await createReadyEditor<Item>({
+    ...options,
+    recovery,
+    batchPersistence: {
+      atomicity: 'atomic',
+      async updateMany() {
+        throw new Error('Interrupted');
+      },
+    },
+  });
+  const session = editor.editMany(rows);
+  session.set('name', 'Saved');
+  await session.submit();
+  await editor.destroy();
+  const restored = await createReadyEditor<Item>({ ...options, recovery });
+  const reflectUpdate = vi.fn();
+  const latest = { ...item, revision: 3, name: 'Latest' };
+  restored.attach({
+    capabilities: { reflection: { reflectUpdate } },
+    resolveEntity(key) {
+      return key === 1
+        ? { key: 1, entity: latest }
+        : { key: 2, entity: rows[1]! };
+    },
+    detach() {},
+  });
+  expect(await restored.recovery.reconcileAll()).toEqual([
+    { status: 'unknown' },
+  ]);
+  expect(restored.recovery.list()).toMatchObject([
+    { atomic: true, keys: [1, 2] },
+  ]);
+  expect(reflectUpdate).not.toHaveBeenCalled();
+  await restored.recovery.reconcileAll();
+  expect(reflectUpdate).toHaveBeenCalledExactlyOnceWith(
+    rows[1],
+    items[1]!.outcome.entity,
+  );
+  expect(restored.recovery.list()).toEqual([]);
 });
 
 it('locks only unresolved batch targets until a definitive response arrives', async () => {

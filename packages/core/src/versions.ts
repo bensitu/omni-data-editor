@@ -89,7 +89,13 @@ export class VersionHistory<T> {
     const current = saved?.entity;
     let order: VersionOrder = 'incomparable';
     try {
-      if (entity !== undefined) version = this.policy.getVersion(entity);
+      if (entity !== undefined) {
+        if (this.options.identity!(entity) !== key)
+          throw configurationError(
+            'The incoming entity has a different identity.',
+          );
+        version = this.policy.getVersion(entity);
+      }
       if (
         typeof version === 'string' ||
         (typeof version === 'number' && Number.isFinite(version))

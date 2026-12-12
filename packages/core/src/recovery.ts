@@ -1,6 +1,11 @@
 import { identifier } from './changes.js';
 import { createRuntime } from './editor.js';
-import { configurationError, destroyedError, editorError } from './errors.js';
+import {
+  configurationError,
+  destroyedError,
+  editorError,
+  recoveryFailure,
+} from './errors.js';
 import type { MutationJournal } from './journal.js';
 import type {
   EditorOptions,
@@ -165,7 +170,7 @@ function protect(
 function validReceipt<T>(
   record: RecoveryRecord,
   result: MutationReceipt<T>,
-  { identity, versioning }: ReadyEditorOptions<T>,
+  { identity, versioning, fields }: ReadyEditorOptions<T>,
 ) {
   if (result.status !== 'committed') return result.status === 'not-committed';
   const keys = new Set(record.keys);
@@ -185,6 +190,27 @@ function validReceipt<T>(
             : undefined;
       if (now === undefined || !validKey(saved) || !validKey(now)) return false;
       const order = versioning.compare(now, saved);
+      const base = record.versions?.[record.keys.indexOf(key)];
+      if (
+        base !== undefined &&
+        !['equal', 'newer'].includes(versioning.compare(saved, base))
+      )
+        return false;
+      if (
+        order === 'equal' &&
+        'entity' in outcome &&
+        current.kind === 'present'
+      ) {
+        const same =
+          versioning.equals?.(current.entity, outcome.entity) ??
+          fields.every((field) =>
+            (field.equals ?? Object.is)(
+              field.read(current.entity),
+              field.read(outcome.entity),
+            ),
+          );
+        if (!same) return false;
+      }
       if (
         order !== 'newer' &&
         (order !== 'equal' ||
@@ -279,15 +305,28 @@ export async function createReadyEditor<T>(
         },
       );
       validate(entries);
-      await run((values) => {
-        cancel.throwIfAborted();
-        records = values;
-        protect(
-          values,
-          pending.map((item) => item.entityKey),
+      try {
+        await run((values) => {
+          cancel.throwIfAborted();
+          records = values;
+          protect(
+            values,
+            pending.map((item) => item.entityKey),
+          );
+          return [...values, ...entries];
+        });
+      } catch (cause) {
+        if (cancel.aborted) return;
+        throw (
+          recoveryFailure(cause) ??
+          editorError(
+            'reconciliation',
+            'recovery-storage-failed',
+            'The operation could not be stored. Check storage access before retrying.',
+            cause,
+          )
         );
-        return [...values, ...entries];
-      });
+      }
       active.add(first.operationId);
     },
     async finish(operationId, uncertainties) {
