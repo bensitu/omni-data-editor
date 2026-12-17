@@ -36,7 +36,7 @@ Package versions and changelogs are managed with Changesets. All public packages
 
 The root [CHANGELOG.md](CHANGELOG.md) is a curated project summary following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Add notable changes to `Unreleased`, grouped under the applicable `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or `Security` heading. Keep entries useful to users and describe behavior rather than copying commit messages. Omit empty categories.
 
-At release time, move the relevant entries into a version section with the actual release date in `YYYY-MM-DD` format and update the comparison links. Package-specific changelogs remain managed by Changesets; the root changelog complements those generated records.
+At release time, move the relevant entries under a dated heading such as `## [1.2.3] - 2026-01-15`. Use the actual release date and omit the list of version comparison links. Changesets manages the package-specific changelogs.
 
 GitHub release drafts use the corresponding root changelog entry for every version.
 

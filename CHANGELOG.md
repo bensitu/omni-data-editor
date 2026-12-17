@@ -83,8 +83,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cancellable asynchronous selection with keyboard interaction and accessible control relationships.
 - Interactive team directory, focused examples, usage guides and generated API documentation.
 - Public repository metadata, package changelogs and provenance publication settings for all nine packages.
-
-[0.3.0]: https://github.com/bensitu/omni-data-editor/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/bensitu/omni-data-editor/compare/v0.1.1...v0.2.0
-[0.1.1]: https://github.com/bensitu/omni-data-editor/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/bensitu/omni-data-editor/releases/tag/v0.1.0
