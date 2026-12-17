@@ -236,7 +236,7 @@ importers:
         version: link:../dom
       datatables.net:
         specifier: ^3.1.4
-        version: 3.1.6
+        version: 3.1.8
 
   packages/host-tabulator:
     dependencies:
@@ -2804,9 +2804,6 @@ packages:
 
   datatables.net-select@4.1.1:
     resolution: {integrity: sha512-B5NNGXpJjKYXb8rlLwwSF/x/mRdgFYMS4el715sBYyn2Ovz00CBw5mwjB1NXeaR4DDl0D2dCg7UBh5uvHrXYuw==}
-
-  datatables.net@3.1.6:
-    resolution: {integrity: sha512-gHQ2TCiDmN7t5FajFAnCiT8AYxLOtmVaDZELedy79mStrRqxJM7yIU/suknM77b5FeqXrHEYDsitAz8jZGJ1Dw==}
 
   datatables.net@3.1.8:
     resolution: {integrity: sha512-Om8spX39z/egllPF8LMT1nk16b5hKvh+ET3XpBZkKzqlkx9wSh1/wI5qyLR+FlOpAZEBewtBLWbWFKY0k4B+5g==}
@@ -6825,8 +6822,6 @@ snapshots:
   datatables.net-select@4.1.1:
     dependencies:
       datatables.net: 3.1.8
-
-  datatables.net@3.1.6: {}
 
   datatables.net@3.1.8: {}
 
