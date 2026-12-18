@@ -65,9 +65,13 @@ function failed(error: unknown, dispatched: boolean) {
 
 /** Connect a resource to conditional HTTP writes and read-only receipt queries. */
 export function createHttpPersistence<T>(options: HttpPersistenceOptions<T>) {
-  const base = options.baseUrl.replace(/\/+$/, '');
+  const { baseUrl } = options;
+  let end = baseUrl.length;
+  while (end > 0 && baseUrl[end - 1] === '/') end--;
+  const base = baseUrl.slice(0, end);
   const receiptsUrl =
-    options.receiptsUrl ?? base.replace(/[^/]+$/, 'mutations');
+    options.receiptsUrl ??
+    (base ? base.slice(0, base.lastIndexOf('/') + 1) + 'mutations' : '');
   const atomicity = options.atomicity ?? 'non-atomic';
   const deadline = options.timeoutMs ?? 15000;
   if (!Number.isSafeInteger(deadline) || deadline <= 0 || deadline > 2147483647)
