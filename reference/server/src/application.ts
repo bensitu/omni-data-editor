@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import rateLimit from '@fastify/rate-limit';
 import Fastify, { LogController, type FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import {
@@ -13,6 +14,21 @@ import {
   type Outcome,
 } from './orders.ts';
 import { lookup, mutate } from './mutations.ts';
+
+function createReadinessProbe(pool: Pool) {
+  let cached: Promise<void> | undefined;
+  async function check() {
+    try {
+      await pool.query('SELECT 1');
+    } finally {
+      // Share the in-flight query, then cache either outcome for one second.
+      setTimeout(() => {
+        cached = undefined;
+      }, 1000).unref();
+    }
+  }
+  return () => (cached ??= check());
+}
 
 function identifier(input: unknown) {
   if (
@@ -72,10 +88,6 @@ export function createService(
     mutationId: identifier(request.headers['idempotency-key']),
     operationId: identifier(request.headers['x-operation-id']),
   });
-  app.get('/health', async () => {
-    await pool.query('SELECT 1');
-    return { ready: true };
-  });
   app.addHook('onRequest', async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     if (request.routeOptions.url === '/health') return;
@@ -109,6 +121,8 @@ export function createService(
   });
   app.setErrorHandler((error, request, reply) => {
     const code = (error as { statusCode?: number }).statusCode;
+    if (code === 429)
+      return reply.code(429).send({ error: 'Too many requests.' });
     if (code && code >= 400 && code < 500)
       return reply.code(code).send({ error: 'Invalid request.' });
     request.log.error(
@@ -116,6 +130,14 @@ export function createService(
       'Order request failed',
     );
     return reply.code(503).send({ error: 'Operation could not be confirmed.' });
+  });
+  app.register(async (health) => {
+    await health.register(rateLimit, { max: 60, timeWindow: 60_000 });
+    const checkReadiness = createReadinessProbe(pool);
+    health.get('/health', async () => {
+      await checkReadiness();
+      return { ready: true };
+    });
   });
   app.get('/api/account', async (request) => user(request));
   app.get('/api/orders', async (request) => {

@@ -36,6 +36,8 @@ Open the development server's `/full-stack/` page. Use the local token created a
 
 ## Deployment
 
+Each service instance accepts up to 60 health checks per minute per client IP (per /64 for IPv6). GET and HEAD share this limit. Excess requests receive HTTP 429 with `Retry-After`. Behind a proxy, probes may share its IP address. Concurrent probes share one database query. The service reuses its result for one second after completion, including HTTP 503 during an outage.
+
 Use separate database roles for migration and application access in managed environments. Restrict the application role to reads and writes on these tables. Terminate TLS, limit requests by account and restrict origins at the ingress. Use short-lived authentication at that boundary and rotate service tokens via a secret manager. The example permissions allow reading every order in a tenant, writing only for accounts with write access, and reading receipts only for the originating actor. Adapt this model to your own row and field permissions. Never ship a service secret in a frontend bundle.
 
 Set `HOST` and `PORT` to change the default loopback listener. SIGTERM and SIGINT drain HTTP connections and close the pool. Ten pooled connections, a 10 second statement timeout, a 128 KiB body limit and a maximum of 100 changes per batch bound work. Choose limits appropriate to your database and enforce an overall request deadline upstream. Request logs omit bodies, credentials and order identifiers. Monitor failed responses, latency, lock contention and pending client recoveries. Check the operation identifier against `order_attempts`, then inspect the corresponding receipt and current order under the same account scope.

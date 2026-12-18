@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - Resolve HTTP resource and receipt URLs in linear time to prevent excessive processing of long configuration strings.
+- Limit health check traffic to the reference order service and share database readiness checks across concurrent requests.
 
 ## [0.3.0] - 2026-12-17
 
