@@ -3,16 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>OmniDataEditor · Tabulator</title>
+    <title>Tabulator dialog editing · OmniDataEditor</title>
   </head>
   <body>
-    <main>
-      <p class="eyebrow">OmniDataEditor / Examples</p>
-      <h1>Tabulator editing</h1>
-      <p>Select an employee to edit or remove.</p>
-      <button id="create">Create employee</button
-      ><button id="edit">Edit selected</button
-      ><button id="remove">Remove selected</button>
+    <main class="example">
+      <nav aria-label="Examples" class="example-nav">
+        <a href="../">All examples</a>
+        <a href="../tabulator-inline/">Inline editing</a>
+      </nav>
+      <header class="example-header">
+        <p>Tabulator · Dialog editing</p>
+        <h1>Employees</h1>
+        <p>Select an employee to edit or remove.</p>
+      </header>
+      <div class="example-toolbar">
+        <button class="example-action primary" id="create">
+          Create employee
+        </button>
+        <button class="example-action" id="edit">Edit selected</button>
+        <button class="example-action" id="remove">Remove selected</button>
+      </div>
       <div id="employees"></div>
     </main>
     <script type="module" src="/tabulator-dialog/main.ts"></script>

@@ -3,17 +3,27 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>OmniDataEditor · DataTables</title>
+    <title>DataTables inline editing · OmniDataEditor</title>
   </head>
   <body>
-    <main>
-      <p class="eyebrow">OmniDataEditor / Examples</p>
-      <h1>DataTables inline editing</h1>
-      <p>Select an employee to edit or remove.</p>
-      <div class="toolbar">
-        <button id="create">Create employee</button
-        ><button id="edit">Edit selected</button
-        ><button id="remove">Remove selected</button>
+    <main class="example">
+      <nav aria-label="Examples" class="example-nav">
+        <a href="../">All examples</a>
+        <a href="../datatables-dialog/">Dialog editing</a>
+      </nav>
+      <header class="example-header">
+        <p>DataTables · Inline editing</p>
+        <h1>Employees</h1>
+        <p>
+          Select an employee to edit their name in the table or remove them.
+        </p>
+      </header>
+      <div class="example-toolbar">
+        <button class="example-action primary" id="create">
+          Create employee
+        </button>
+        <button class="example-action primary" id="edit">Edit selected</button>
+        <button class="example-action" id="remove">Remove selected</button>
       </div>
       <table id="employees"></table>
       <p id="status" role="status"></p>

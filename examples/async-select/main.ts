@@ -10,7 +10,7 @@ import {
   createAsyncSelectRenderer,
 } from '@omnidataeditor/field-async-select';
 import '@omnidataeditor/theme-default/styles.css';
-import '../standalone/style.css';
+import '../shared/example.css';
 type Employee = { name: string; office: string };
 let entity: Employee = { name: 'Ada', office: 'Tokyo' };
 const fields = [

@@ -47,6 +47,7 @@ import {
 import { OrderTable, orderRowId } from './order-table.js';
 import './style.css';
 import '@omnidataeditor/theme-default/styles.css';
+import '../shared/example.css';
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -168,22 +169,18 @@ function Orders() {
   };
   const rows = table.getRowModel().rows;
   return (
-    <main className="mx-auto max-w-5xl px-5 py-8 sm:px-10 sm:py-14">
-      <nav aria-label="Examples" className="mb-7 text-sm text-primary">
-        <a className="underline underline-offset-4" href="../">
-          All examples
-        </a>
+    <main className="example">
+      <nav aria-label="Examples" className="example-nav">
+        <a href="../">All examples</a>
       </nav>
-      <header className="mb-7">
-        <p className="mb-1 text-sm text-muted-foreground">
-          TanStack Table · shadcn/ui
-        </p>
-        <h1 className="text-4xl font-semibold tracking-tight">Orders</h1>
-        <p className="mt-2 text-muted-foreground">
+      <header className="example-header">
+        <p>TanStack Table + shadcn/ui · Dialog editing</p>
+        <h1>Orders</h1>
+        <p>
           Edit an order or select records across pages to update them together.
         </p>
       </header>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="example-toolbar">
         <Button
           id="add-order"
           onClick={(event) => {

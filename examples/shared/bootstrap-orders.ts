@@ -3,6 +3,7 @@ import 'bootstrap-table';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-table/dist/bootstrap-table.min.css';
 import '@omnidataeditor/theme-default/styles.css';
+import './example.css';
 import { dialog, inline } from '@omnidataeditor/editor';
 import { bootstrapTableHost } from '@omnidataeditor/host-bootstrap-table';
 import {

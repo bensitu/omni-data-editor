@@ -9,7 +9,7 @@ import {
 import { tabulatorHost } from '@omnidataeditor/host-tabulator';
 import '@omnidataeditor/theme-default/styles.css';
 import 'tabulator-tables/dist/css/tabulator.css';
-import '../standalone/style.css';
+import './example.css';
 type Employee = { id: number; name: string; salary: number };
 export async function mountTabulator(
   presentation: 'dialog' | 'inline',
@@ -19,7 +19,8 @@ export async function mountTabulator(
     numberField<Employee>('salary', { label: 'Salary', min: 0 }),
   ];
   const table = new TabulatorFull('#employees', {
-    height: 300,
+    layout: 'fitColumns',
+    renderVertical: 'basic',
     data: [
       { id: 1, name: 'Ada Lovelace', salary: 120000 },
       { id: 2, name: 'Grace Hopper', salary: 130000 },

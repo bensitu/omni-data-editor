@@ -1,0 +1,6 @@
+.tabulator-tableholder:has(.omnidataeditor-inline),
+.tabulator-cell:has(> .omnidataeditor-inline) {
+  /* Tabulator sets inline heights before the editor is mounted. */
+  height: auto !important;
+  white-space: normal;
+}

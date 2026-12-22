@@ -6,12 +6,21 @@
     <title>OmniDataEditor · Asynchronous selection</title>
   </head>
   <body>
-    <main>
-      <p class="eyebrow">OmniDataEditor / Examples</p>
-      <h1>Office assignment</h1>
-      <p>Search local options with an asynchronous field renderer.</p>
-      <p id="result">Ada · Tokyo</p>
-      <button id="edit">Edit assignment</button>
+    <main class="example">
+      <nav aria-label="Examples" class="example-nav">
+        <a href="../">All examples</a>
+      </nav>
+      <header class="example-header">
+        <p>Async selection · Dialog editing</p>
+        <h1>Office assignment</h1>
+        <p>Search local options with an asynchronous field renderer.</p>
+      </header>
+      <div class="example-toolbar">
+        <button class="example-action primary" id="edit">
+          Edit assignment
+        </button>
+        <output id="result">Ada · Tokyo</output>
+      </div>
     </main>
     <script type="module" src="/async-select/main.ts"></script>
   </body>

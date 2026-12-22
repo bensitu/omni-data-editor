@@ -4,7 +4,9 @@ import { createEditor, textField, numberField } from '@omnidataeditor/editor';
 import { inline } from '@omnidataeditor/presentation-inline';
 import { dataTablesHost } from '@omnidataeditor/host-datatables';
 import '@omnidataeditor/theme-default/styles.css';
-import '../standalone/style.css';
+import 'datatables.net-dt/css/dataTables.dataTables.css';
+import 'datatables.net-select-dt/css/select.dataTables.css';
+import '../shared/example.css';
 type Employee = { id: number; name: string; salary: number };
 const fields = [
   textField<Employee>('name', { label: 'Name', required: true }),

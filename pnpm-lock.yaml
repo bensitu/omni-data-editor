@@ -109,7 +109,13 @@ importers:
       datatables.net:
         specifier: 3.1.8
         version: 3.1.8
+      datatables.net-dt:
+        specifier: 3.1.8
+        version: 3.1.8
       datatables.net-select:
+        specifier: 4.1.1
+        version: 4.1.1
+      datatables.net-select-dt:
         specifier: 4.1.1
         version: 4.1.1
       eslint:
@@ -2811,6 +2817,12 @@ packages:
 
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
+
+  datatables.net-dt@3.1.8:
+    resolution: {integrity: sha512-ZEo7r2VL6YqMGWhBnS/QAjxw08/xcpeOlgEcvH7V3gQJUsRMQoTsjPhCNIgcfjc9FpMH9bDiv8Z/I6mw368wxw==}
+
+  datatables.net-select-dt@4.1.1:
+    resolution: {integrity: sha512-av0y/XXO74p7AtTzejX1gFR8zLWlXRDWBJcIXyhDJu3JP6IWf7vmc1b8q7ND39PQUrz5yQg3b7U2pBBpKrSIKw==}
 
   datatables.net-select@4.1.1:
     resolution: {integrity: sha512-B5NNGXpJjKYXb8rlLwwSF/x/mRdgFYMS4el715sBYyn2Ovz00CBw5mwjB1NXeaR4DDl0D2dCg7UBh5uvHrXYuw==}
@@ -6844,6 +6856,15 @@ snapshots:
       shebang-command: 2.0.0
 
   csstype@3.2.3: {}
+
+  datatables.net-dt@3.1.8:
+    dependencies:
+      datatables.net: 3.1.8
+
+  datatables.net-select-dt@4.1.1:
+    dependencies:
+      datatables.net-dt: 3.1.8
+      datatables.net-select: 4.1.1
 
   datatables.net-select@4.1.1:
     dependencies:
