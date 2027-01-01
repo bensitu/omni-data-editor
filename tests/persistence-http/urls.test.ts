@@ -12,6 +12,18 @@ test.each([
     'https://example.org/mutations',
   ],
   ['relative URLs', 'orders', 'orders', 'mutations'],
+  [
+    'absolute origins',
+    'https://example.org:8443/',
+    'https://example.org:8443',
+    'https://example.org:8443/mutations',
+  ],
+  [
+    'network paths',
+    '//example.org',
+    '//example.org',
+    '//example.org/mutations',
+  ],
   ['root paths', '///', '', ''],
   ['empty base URLs', '', '', ''],
   [
@@ -31,7 +43,7 @@ test.each([
     '/api/orders/',
     '/api/orders',
     '/custom/receipts',
-    '/custom/receipts',
+    '/custom/receipts/',
   ],
 ])(
   'preserves resource and receipt routing for %s',

@@ -10,7 +10,7 @@ A reflection failure is reported in the committed outcome and `host:reflection-f
 
 Persistence receives an AbortSignal and stable `clientMutationId` for retries of the same draft. The operation identifier changes per execution. Map the client mutation identifier to a server idempotency key only when the server supports that protocol. The editor cannot supply server idempotency itself.
 
-Deletion retries retain their client mutation identifier after a reliable transport failure. A definitive conflict or refusal ends that logical attempt; a subsequent deletion receives a new identifier. Resolving an update conflict also starts a new logical write.
+Deletion retries retain their client mutation identifier after a reliable transport failure for the same revision. With version comparison enabled, a retry that discovers a newer revision during reconciliation returns a conflict. Review the current entity before requesting its deletion. A changed revision, definitive conflict or refusal starts a new logical attempt on the next deletion. Resolving an update conflict also starts a new logical write.
 
 Malformed batch results emit `mutation:failed` with the `invalid-batch-result` error code. The returned per-entity transport outcomes retain that error for diagnostics. Every dispatched entity remains uncertain until authoritative reconciliation establishes its result.
 

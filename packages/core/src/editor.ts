@@ -3,6 +3,7 @@ import type {
   EditorRuntime,
   EditorEventMap,
   EntityKey,
+  EntityVersion,
   UncertainMutationRecord,
   HostConnection,
   Presentation,
@@ -61,7 +62,10 @@ export function createRuntime<T>(
   let removing: string | undefined;
   const controllers = new Set<AbortController>();
   const removeRecords = new Map<string, UncertainMutationRecord>();
-  const removeIdentities = new Map<EntityKey, string>();
+  const removeIdentities = new Map<
+    EntityKey,
+    { clientMutationId: string; version: EntityVersion | undefined }
+  >();
   const disposers = new Set<Disposer>();
   const pendingDisposals = new Set<Promise<void>>();
   const mounts = new Map<Presentation<T>, Set<Promise<void>>>();
@@ -522,6 +526,7 @@ export function createRuntime<T>(
     },
     async remove(entity): Promise<RemoveOutcome> {
       let entityKey: EntityKey;
+      let version: EntityVersion | undefined;
       try {
         assertAlive();
         entityKey = identity(entity);
@@ -531,7 +536,8 @@ export function createRuntime<T>(
           if (row) history.observe(entityKey, row.entity);
           const current = history.open(entity);
           const { getVersion, compare } = options.versioning!;
-          if (compare(getVersion(entity), getVersion(current)) !== 'equal')
+          version = getVersion(entity);
+          if (compare(version, getVersion(current)) !== 'equal')
             return { status: 'conflict', entityKey };
         }
       } catch (cause) {
@@ -557,10 +563,14 @@ export function createRuntime<T>(
             'An editing operation is already active.',
           ),
         };
-      const operationId = identifier(),
-        sessionId = identifier(),
-        clientMutationId = removeIdentities.get(entityKey) ?? identifier();
-      removeIdentities.set(entityKey, clientMutationId);
+      const operationId = identifier();
+      const sessionId = identifier();
+      const previousAttempt = removeIdentities.get(entityKey);
+      const clientMutationId =
+        previousAttempt && previousAttempt.version === version
+          ? previousAttempt.clientMutationId
+          : identifier();
+      removeIdentities.set(entityKey, { clientMutationId, version });
       removing = operationId;
       const controller = new AbortController();
       controllers.add(controller);
@@ -609,6 +619,14 @@ export function createRuntime<T>(
                 true,
               ),
             };
+          }
+          if (history && version !== undefined) {
+            const current = history.open(canonical[0]!);
+            const { compare, getVersion } = options.versioning!;
+            if (compare(version, getVersion(current)) !== 'equal') {
+              removeIdentities.delete(entityKey);
+              return { status: 'conflict', entityKey };
+            }
           }
           entity = canonical[0]!;
         }

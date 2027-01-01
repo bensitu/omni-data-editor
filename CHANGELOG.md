@@ -5,12 +5,25 @@ Notable project changes are recorded in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.1] - 2027-01-01
+
+### Changed
+
+- Align navigation, headings and toolbars across the table and asynchronous selection examples while retaining each integration's own controls.
+
+### Fixed
+
+- Require a new deletion decision when reconciliation finds a newer revision. Reuse a deletion identifier only for retries of the same revision.
+- Normalize trailing slashes on explicitly configured receipt endpoints.
+- Load the DataTables and Select themes and expand Tabulator rows to fit the inline editor.
+- Explain the required release tag on manual npm runs and support distribution tag repair with trusted publishing.
 
 ### Security
 
 - Resolve HTTP resource and receipt URLs in linear time to prevent excessive processing of long configuration strings.
+- Keep receipt requests on the configured server when the resource URL contains only an origin.
 - Limit health check traffic to the reference order service and share database readiness checks across concurrent requests.
+- Update the development toolchain to patched versions of ws, minimatch and its glob matcher.
 
 ## [0.3.0] - 2026-12-17
 

@@ -10,6 +10,35 @@ const options = {
   versioning: numericVersion<Item>((item) => item.revision),
 };
 
+it('requires a fresh removal decision when reconciliation finds a new revision', async () => {
+  const remove = vi
+    .fn()
+    .mockResolvedValueOnce({
+      ok: false,
+      kind: 'transport',
+      retryable: true,
+      certainty: 'unknown',
+    })
+    .mockResolvedValueOnce({ ok: true, version: 4 });
+  const editor = createEditor<Item>({
+    ...options,
+    persistence: { remove },
+    reconciliation: {
+      reconcile: async () => ({ kind: 'present', entity: latest }),
+    },
+  });
+  expect((await editor.remove(first)).status).toBe('uncertain');
+  expect(await editor.remove(first)).toEqual({
+    status: 'conflict',
+    entityKey: 1,
+  });
+  expect(remove).toHaveBeenCalledOnce();
+  expect((await editor.remove(latest)).status).toBe('removed');
+  expect(remove.mock.calls[1]![1].clientMutationId).not.toBe(
+    remove.mock.calls[0]![1].clientMutationId,
+  );
+});
+
 it('orders batch responses independently and retains deletion versions', async () => {
   const reflectMany = vi.fn();
   const editor = createEditor<Item>({

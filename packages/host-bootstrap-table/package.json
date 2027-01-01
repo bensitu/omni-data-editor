@@ -1,6 +1,6 @@
 {
   "name": "@omnidataeditor/host-bootstrap-table",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": false,
   "description": "Bootstrap Table integration for OmniDataEditor",
   "type": "module",

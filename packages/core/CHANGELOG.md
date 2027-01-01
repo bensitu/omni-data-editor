@@ -1,5 +1,11 @@
 # @omnidataeditor/core
 
+## 0.3.1
+
+### Patch Changes
+
+- Return a conflict when deletion reconciliation finds a newer revision. Keep deletion retry identifiers specific to the requested revision.
+
 ## 0.3.0
 
 ### Minor Changes
