@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Align navigation, headings and toolbars across the table and asynchronous selection examples while retaining each integration's own controls.
+- Update the TanStack Table example dependencies, the reference service rate limiter, and the build and lint tools.
 
 ### Fixed
 
